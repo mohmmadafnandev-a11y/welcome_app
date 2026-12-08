@@ -95,4 +95,7 @@ credentials exist, the following must be checked on a device:
 The GitHub Actions workflow runs `flutter pub get`, `flutter analyze`,
 `flutter test` and `flutter build apk --release` on every push to `main`. The
 workflow uses no credentials; the APK therefore starts on the configuration
-screen. CI status for the Part 2 commit is recorded in the delivery report.
+screen.
+
+Part 2 commit `7fcff79` passed all jobs (analyze, 53 tests, release APK) in
+[run 48014341201](https://github.com/mohmmadafnandev-a11y/welcome_app/actions/runs/48014341201).
