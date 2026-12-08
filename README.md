@@ -1,17 +1,48 @@
-# welcome_app
+# StillCraft
 
-A new Flutter project.
+AI thumbnail studio for creators. Android-first Flutter application.
 
-## Getting Started
+## Status
 
-This project is a starting point for a Flutter application.
+Part 1 — Foundation, architecture and design system. Complete and awaiting
+approval before Part 2 (authentication).
 
-A few resources to get you started if this is your first Flutter project:
+Implemented: design tokens, light/dark themes, Inter typography, Liquid Glass
+system, reusable component library, three-tab navigation shell with state
+preservation, responsive foundation, tests and CI verification.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Not implemented (by design): authentication, projects, uploads, AI generation,
+editing, archive, settings actions.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Requirements
+
+- Flutter 3.47.2 / Dart 3.13.2
+- Android SDK 24+ (builds also run in GitHub Actions)
+
+## Run
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run -d <android-device>
+```
+
+## Structure
+
+```
+lib/
+  app/      router, shell, app widget
+  core/     theme, glass, shared widgets, layout
+  features/ home, gallery, settings
+docs/part1/ architecture, screen inventory, design system, deps, limitations
+```
+
+## Design source
+
+The 74 Stitch exports live in `StillCraft-screens/` (intentionally ignored by
+Git, never modified). Baseline hashes: `docs/part1/design-baseline.sha256`.
+
+## Build
+
+Push to `main` triggers GitHub Actions: analyze → test → release APK artifact.
