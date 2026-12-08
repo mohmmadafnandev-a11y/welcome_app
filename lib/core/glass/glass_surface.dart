@@ -29,7 +29,8 @@ class GlassSurface extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final GlassQuality resolvedQuality = quality ?? ref.watch(glassQualityProvider);
+    final GlassQuality resolvedQuality =
+        quality ?? ref.watch(glassQualityProvider);
     final colors = context.scColors;
 
     if (resolvedQuality == GlassQuality.off) {

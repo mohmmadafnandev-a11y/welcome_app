@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stillcraft/app/stillcraft_app.dart';
 import 'package:stillcraft/core/glass/glass_nav_bar.dart';
+
+import '../support/fakes.dart';
 
 void main() {
   final sizes = <Size>[
@@ -14,7 +14,7 @@ void main() {
   ];
 
   for (final size in sizes) {
-    testWidgets('renders without overflow at ${size.width.toInt()}dp', (
+    testWidgets('app renders without overflow at ${size.width.toInt()}dp', (
       tester,
     ) async {
       tester.view.devicePixelRatio = 1.0;
@@ -22,7 +22,10 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(const ProviderScope(child: StillCraftApp()));
+      final auth = FakeAuthService(user: testUser());
+      final profile = FakeProfileService(profiles: [testProfile()]);
+
+      await tester.pumpWidget(buildTestApp(auth: auth, profile: profile));
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);

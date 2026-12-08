@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stillcraft/app/stillcraft_app.dart';
+
+import '../support/fakes.dart';
 
 void main() {
-  testWidgets('layout survives 1.3x accessibility text scale', (tester) async {
+  testWidgets('home layout survives 1.3x accessibility text scale', (
+    tester,
+  ) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
@@ -13,7 +15,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const ProviderScope(child: StillCraftApp()));
+    final auth = FakeAuthService(user: testUser());
+    final profile = FakeProfileService(profiles: [testProfile()]);
+
+    await tester.pumpWidget(buildTestApp(auth: auth, profile: profile));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);

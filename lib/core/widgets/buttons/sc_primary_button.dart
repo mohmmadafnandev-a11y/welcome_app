@@ -29,7 +29,15 @@ class ScPrimaryButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
-        Text(label, style: textTheme.labelLarge?.copyWith(fontSize: 16)),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: textTheme.labelLarge?.copyWith(fontSize: 16),
+          ),
+        ),
       ],
     );
 

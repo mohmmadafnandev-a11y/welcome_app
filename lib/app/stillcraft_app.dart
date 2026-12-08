@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_mode_controller.dart';
-import 'shell/app_shell.dart';
+import 'router/app_router.dart';
 
 class StillCraftApp extends ConsumerWidget {
   const StillCraftApp({super.key});

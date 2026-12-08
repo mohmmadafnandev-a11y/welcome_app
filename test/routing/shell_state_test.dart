@@ -1,8 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stillcraft/app/stillcraft_app.dart';
 import 'package:stillcraft/core/glass/glass_nav_bar.dart';
-import 'package:stillcraft/features/home/presentation/home_shell_screen.dart';
+import 'package:stillcraft/features/home/presentation/home_screen.dart';
+
+import '../support/fakes.dart';
 
 Finder navLabel(String label) {
   return find.descendant(
@@ -15,7 +15,10 @@ void main() {
   testWidgets('shell switches tabs and keeps visited branches alive', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: StillCraftApp()));
+    final auth = FakeAuthService(user: testUser());
+    final profile = FakeProfileService(profiles: [testProfile()]);
+
+    await tester.pumpWidget(buildTestApp(auth: auth, profile: profile));
     await tester.pumpAndSettle();
 
     expect(find.text('Recent projects'), findsOneWidget);
@@ -25,7 +28,7 @@ void main() {
     expect(find.text('No generated thumbnails yet'), findsOneWidget);
 
     // The home branch stays mounted while another branch is visible.
-    expect(find.byType(HomeShellScreen, skipOffstage: false), findsOneWidget);
+    expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
 
     await tester.tap(find.text('Uploaded'));
     await tester.pumpAndSettle();

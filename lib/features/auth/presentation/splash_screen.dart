@@ -1,0 +1,43 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_colors.dart';
+import 'widgets/auth_widgets.dart';
+
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandMark(size: 56),
+            const SizedBox(height: 20),
+            Text('StillCraft', style: theme.textTheme.headlineLarge),
+            const SizedBox(height: 6),
+            Text(
+              'Preparing your studio',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

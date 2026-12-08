@@ -4,15 +4,16 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 1 — Foundation, architecture and design system. Complete and awaiting
-approval before Part 2 (authentication).
+Part 2 — Authentication, onboarding and account. Implemented and tested with
+mocked backends; live Firebase/Supabase/Google flows require project
+credentials and are documented in `docs/part2/setup.md`.
 
-Implemented: design tokens, light/dark themes, Inter typography, Liquid Glass
-system, reusable component library, three-tab navigation shell with state
-preservation, responsive foundation, tests and CI verification.
+Implemented: Firebase email/password auth with verification, Google sign-in,
+session restore and remember-me, terms gate, Supabase profile storage with RLS,
+routing guards, account/settings/appearance screens, legal viewer and sign out.
 
-Not implemented (by design): authentication, projects, uploads, AI generation,
-editing, archive, settings actions.
+Not implemented (by design): projects, uploads, AI generation, editing, archive,
+account deletion, email/password changes.
 
 ## Requirements
 
@@ -25,17 +26,23 @@ editing, archive, settings actions.
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d <android-device>
+flutter run -d <android-device> \
+  --dart-define-from-file=/absolute/path/dart_defines.json
 ```
+
+Without the defines the app opens a configuration screen and does not fake a
+session. See `docs/part2/setup.md`.
 
 ## Structure
 
 ```
 lib/
-  app/      router, shell, app widget
-  core/     theme, glass, shared widgets, layout
-  features/ home, gallery, settings
+  app/      bootstrap, router, shell, app widget
+  core/     config, theme, glass, shared widgets, layout
+  services/ Firebase auth and Supabase profile services
+  features/ auth, legal, home, gallery, profile, settings
 docs/part1/ architecture, screen inventory, design system, deps, limitations
+docs/part2/ auth setup, architecture, verification, Supabase SQL
 ```
 
 ## Design source

@@ -1,17 +1,18 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stillcraft/app/stillcraft_app.dart';
 import 'package:stillcraft/core/glass/glass_nav_bar.dart';
 
+import 'support/fakes.dart';
+
 void main() {
-  testWidgets('app boots into the three-tab shell', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: StillCraftApp()));
+  testWidgets('signed-out launch lands on login', (tester) async {
+    final auth = FakeAuthService();
+    final profile = FakeProfileService();
+
+    await tester.pumpWidget(buildTestApp(auth: auth, profile: profile));
     await tester.pumpAndSettle();
 
-    expect(find.byType(GlassNavBar), findsOneWidget);
-    expect(find.text('StillCraft'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Gallery'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.byType(GlassNavBar), findsNothing);
+    expect(find.text('Login'), findsOneWidget);
   });
 }
