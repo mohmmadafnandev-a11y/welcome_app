@@ -14,6 +14,10 @@ Future<T?> showScGlassSheet<T>({
     context: context,
     isScrollControlled: isScrollControlled,
     useSafeArea: true,
+    // The floating shell navigation lives outside the tab navigator, so a
+    // sheet pushed there would paint underneath it and lose taps where they
+    // overlap. Root navigation keeps sheets above the whole shell.
+    useRootNavigator: true,
     backgroundColor: Colors.transparent,
     barrierColor: Colors.black.withValues(alpha: 0.45),
     builder: (sheetContext) {

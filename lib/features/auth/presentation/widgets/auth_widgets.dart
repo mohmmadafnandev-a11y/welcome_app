@@ -2,32 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
+import '../../../../core/widgets/branding/sc_brand_mark.dart';
 import '../../../../core/widgets/inputs/sc_text_field.dart';
-
-class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 44});
-
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.scColors;
-    return Container(
-      width: size + 12,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.surfaceHigh,
-        borderRadius: AppRadii.allMd,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.7)),
-      ),
-      child: Icon(
-        Icons.crop_16_9_rounded,
-        size: size * 0.5,
-        color: colors.onSurface,
-      ),
-    );
-  }
-}
 
 class AuthScaffold extends StatelessWidget {
   const AuthScaffold({
@@ -73,7 +49,7 @@ class AuthScaffold extends StatelessWidget {
                           color: colors.onSurface,
                           tooltip: 'Back',
                         ),
-                      const BrandMark(),
+                      const ScBrandMark(),
                     ],
                   ),
                   const SizedBox(height: 40),

@@ -11,6 +11,7 @@ class ScSecondaryButton extends StatelessWidget {
     this.icon,
     this.expand = true,
     this.height = 52,
+    this.foregroundColor,
   });
 
   final String label;
@@ -18,6 +19,7 @@ class ScSecondaryButton extends StatelessWidget {
   final IconData? icon;
   final bool expand;
   final double height;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +32,7 @@ class ScSecondaryButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.onSurface,
+          foregroundColor: foregroundColor ?? colors.onSurface,
           backgroundColor: colors.surfaceHigh,
           disabledForegroundColor: colors.onSurfaceVariant,
           side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.7)),

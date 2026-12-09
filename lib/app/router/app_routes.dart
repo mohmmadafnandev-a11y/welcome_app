@@ -15,4 +15,10 @@ abstract final class AppRoutes {
   static const String home = '/home';
   static const String gallery = '/gallery';
   static const String settings = '/settings';
+
+  static const String projectsNew = '/projects/new';
+  static const String archive = '/archive';
+
+  static String projectDetails(String projectId) => '/projects/$projectId';
+  static String projectEdit(String projectId) => '/projects/$projectId/edit';
 }

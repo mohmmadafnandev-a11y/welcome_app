@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
-import 'widgets/auth_widgets.dart';
+import '../../../core/widgets/branding/sc_brand_mark.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -16,7 +16,7 @@ class SplashScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const BrandMark(size: 56),
+            const ScBrandMark(size: 56),
             const SizedBox(height: 20),
             Text('StillCraft', style: theme.textTheme.headlineLarge),
             const SizedBox(height: 6),

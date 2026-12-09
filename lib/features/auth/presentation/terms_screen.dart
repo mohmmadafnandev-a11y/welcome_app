@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/config/failures.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/branding/sc_brand_mark.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/widgets/buttons/sc_primary_button.dart';
 import '../../../core/widgets/buttons/sc_secondary_button.dart';
@@ -61,7 +62,7 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const BrandMark(),
+                      const ScBrandMark(),
                       const SizedBox(height: 28),
                       Text(
                         'Before we get started',

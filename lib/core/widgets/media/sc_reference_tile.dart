@@ -10,12 +10,14 @@ class ScReferenceTile extends StatelessWidget {
     this.image,
     this.label,
     this.onRemove,
+    this.onTap,
     this.size = 96,
   });
 
   final ImageProvider? image;
   final String? label;
   final VoidCallback? onRemove;
+  final VoidCallback? onTap;
   final double size;
 
   @override
@@ -42,12 +44,18 @@ class ScReferenceTile extends StatelessWidget {
                   ),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: image == null
-                    ? Icon(
-                        Icons.add_photo_alternate_outlined,
-                        color: colors.onSurfaceVariant,
-                      )
-                    : Image(image: image!, fit: BoxFit.cover),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onTap,
+                    child: image == null
+                        ? Icon(
+                            Icons.add_photo_alternate_outlined,
+                            color: colors.onSurfaceVariant,
+                          )
+                        : Image(image: image!, fit: BoxFit.cover),
+                  ),
+                ),
               ),
               if (onRemove != null)
                 Positioned(

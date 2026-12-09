@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/branding/sc_brand_mark.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../services/auth/auth_providers.dart';
 import 'widgets/auth_widgets.dart';
@@ -28,7 +29,7 @@ class SetupRequiredScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const BrandMark(),
+                  const ScBrandMark(),
                   const SizedBox(height: 32),
                   Text(
                     'Configuration required',

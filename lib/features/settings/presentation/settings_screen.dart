@@ -53,6 +53,19 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 24),
+        const ScSectionHeader(title: 'Projects'),
+        const SizedBox(height: 10),
+        _SettingsGroup(
+          children: [
+            _SettingsRow(
+              icon: Icons.inventory_2_outlined,
+              label: 'Archived projects',
+              subtitle: 'Restore or permanently delete',
+              onTap: () => context.push('/archive'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
         const ScSectionHeader(title: 'Appearance'),
         const SizedBox(height: 10),
         _SettingsGroup(
@@ -108,7 +121,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         Text(
-          'Project archive settings arrive with project management.',
+          'Projects are stored in Supabase and remain available after restart.',
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),

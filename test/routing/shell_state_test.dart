@@ -32,7 +32,7 @@ void main() {
 
     await tester.tap(find.text('Uploaded'));
     await tester.pumpAndSettle();
-    expect(find.text('No uploaded references yet'), findsOneWidget);
+    expect(find.text('No uploaded images'), findsOneWidget);
 
     await tester.tap(navLabel('Settings'));
     await tester.pumpAndSettle();

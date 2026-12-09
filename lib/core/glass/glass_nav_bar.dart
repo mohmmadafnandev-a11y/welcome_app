@@ -52,7 +52,13 @@ class GlassNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.scColors;
 
-    return Center(
+    // Height must shrink-wrap: as a Scaffold bottomNavigationBar this widget
+    // receives loose full-height constraints, and an expanding Center would
+    // make the transparent bar cover the whole screen (blocking taps and
+    // pushing floating SnackBars off screen).
+    return Align(
+      alignment: Alignment.center,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: Padding(

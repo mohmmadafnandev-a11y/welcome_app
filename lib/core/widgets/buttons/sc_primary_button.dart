@@ -11,6 +11,8 @@ class ScPrimaryButton extends StatelessWidget {
     this.icon,
     this.expand = true,
     this.height = 52,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   final String label;
@@ -18,6 +20,8 @@ class ScPrimaryButton extends StatelessWidget {
   final IconData? icon;
   final bool expand;
   final double height;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -47,8 +51,8 @@ class ScPrimaryButton extends StatelessWidget {
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          backgroundColor: colors.primary,
-          foregroundColor: colors.onPrimary,
+          backgroundColor: backgroundColor ?? colors.primary,
+          foregroundColor: foregroundColor ?? colors.onPrimary,
           disabledBackgroundColor: colors.surfaceHighest,
           disabledForegroundColor: colors.onSurfaceVariant,
           elevation: 0,

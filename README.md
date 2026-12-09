@@ -4,16 +4,22 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 2 — Authentication, onboarding and account. Implemented and tested with
-mocked backends; live Firebase/Supabase/Google flows require project
-credentials and are documented in `docs/part2/setup.md`.
+Part 3 — Core application: projects, gallery and reference management.
+Implemented and tested with mocked backends; live Supabase persistence requires
+the migration and credentials documented in `docs/part3/setup.md`.
 
 Implemented: Firebase email/password auth with verification, Google sign-in,
 session restore and remember-me, terms gate, Supabase profile storage with RLS,
-routing guards, account/settings/appearance screens, legal viewer and sign out.
+routing guards, account/settings/appearance screens, legal viewer, sign out,
+project create/edit/duplicate/archive/delete, staged reference uploads to a
+private Supabase bucket, generated/uploaded gallery, and image details.
 
-Not implemented (by design): projects, uploads, AI generation, editing, archive,
-account deletion, email/password changes.
+Not implemented (by design): AI generation, image editing/inpainting, credits,
+payments, subscriptions, social features, account deletion and email/password
+changes.
+
+Project screens show a configuration error rather than sample data when
+Firebase/Supabase defines are absent.
 
 ## Requirements
 
@@ -40,9 +46,10 @@ lib/
   app/      bootstrap, router, shell, app widget
   core/     config, theme, glass, shared widgets, layout
   services/ Firebase auth and Supabase profile services
-  features/ auth, legal, home, gallery, profile, settings
+  features/ auth, legal, projects, home, gallery, profile, settings
 docs/part1/ architecture, screen inventory, design system, deps, limitations
 docs/part2/ auth setup, architecture, verification, Supabase SQL
+docs/part3/ project setup, Supabase SQL/RLS, storage, architecture, verification
 ```
 
 ## Design source

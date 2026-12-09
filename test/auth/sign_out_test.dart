@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stillcraft/core/glass/glass_nav_bar.dart';
 import 'package:stillcraft/core/widgets/buttons/sc_primary_button.dart';
+import 'package:stillcraft/features/settings/presentation/settings_screen.dart';
 
 import '../support/fakes.dart';
 
@@ -21,6 +22,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final settingsScrollable = find.descendant(
+      of: find.byType(SettingsScreen),
+      matching: find.byType(Scrollable),
+    );
+    final position = tester.state<ScrollableState>(settingsScrollable).position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
 

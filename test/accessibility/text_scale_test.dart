@@ -23,6 +23,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Recent projects'), findsOneWidget);
-    expect(find.text('Your studio starts here'), findsOneWidget);
+    expect(find.text('No projects yet'), findsOneWidget);
   });
 }
