@@ -66,6 +66,25 @@ shell tab state, theme, glass fallback and responsive checks.
 - Visual inspection of glass blur on a physical device; widget tests cover
   layout and fallbacks only.
 
+## CI
+
+GitHub Actions workflow **Build APK** (`android.yml`) on `main`:
+
+| Item | Value |
+| --- | --- |
+| Run | [#48359018456](https://github.com/mohmmadafnandev-a11y/welcome_app/actions/runs/48359018456) |
+| Commit | `6e16571` |
+| Started / finished | 2026-12-09 17:13:46Z → 17:20:43Z |
+| Conclusion | **success** |
+| Analyze | success |
+| Test | success |
+| Build release APK | success |
+| Upload APK | success |
+
+CI uses no repository secrets and needs no Firebase/Supabase credentials. The
+APK is signed with an ephemeral debug keystore and is a compile artifact, not a
+production-signed release.
+
 ## Useful failure paths tested
 
 - `ProjectFailure` mapping is exercised through fakes; raw exceptions are never
