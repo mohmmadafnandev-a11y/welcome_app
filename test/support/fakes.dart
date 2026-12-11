@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,11 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:stillcraft/app/stillcraft_app.dart';
 import 'package:stillcraft/core/config/app_environment.dart';
 import 'package:stillcraft/core/config/failures.dart';
+import 'package:stillcraft/features/generation/application/generation_providers.dart';
+import 'package:stillcraft/features/generation/application/image_export_service.dart';
+import 'package:stillcraft/features/generation/data/generation_failures.dart';
+import 'package:stillcraft/features/generation/data/generation_repository.dart';
+import 'package:stillcraft/features/generation/domain/generation_job.dart';
 import 'package:stillcraft/features/projects/application/image_picker_service.dart';
 import 'package:stillcraft/features/projects/application/project_providers.dart';
 import 'package:stillcraft/features/projects/data/project_failures.dart';
@@ -301,6 +307,7 @@ ProjectImage testProjectImage({
   DateTime? createdAt,
   String? projectTitle = 'How I edit in ten minutes',
   bool? projectArchived = false,
+  String? parentImageId,
 }) {
   return ProjectImage(
     id: id,
@@ -317,6 +324,7 @@ ProjectImage testProjectImage({
     createdAt: createdAt ?? DateTime(2026, 12, 4, 10),
     projectTitle: projectTitle,
     projectArchived: projectArchived,
+    parentImageId: parentImageId,
   );
 }
 
@@ -460,6 +468,7 @@ class FakeProjectRepository implements ProjectRepository {
           createdAt: image.createdAt,
           projectTitle: project?.videoTitle ?? image.projectTitle,
           projectArchived: project?.isArchived ?? image.projectArchived,
+          parentImageId: image.parentImageId,
         ),
       );
     }
@@ -468,6 +477,31 @@ class FakeProjectRepository implements ProjectRepository {
           (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)),
     );
     return items;
+  }
+
+  @override
+  Future<ProjectImage?> fetchImage(String imageId) async {
+    _throwIfFailing(failNextFetch);
+    final image = _images[imageId];
+    if (image == null || image.ownerUid != sessionUid) return null;
+    final project = _projects[image.projectId];
+    return ProjectImage(
+      id: image.id,
+      projectId: image.projectId,
+      ownerUid: image.ownerUid,
+      kind: image.kind,
+      category: image.category,
+      storagePath: image.storagePath,
+      mimeType: image.mimeType,
+      sizeBytes: image.sizeBytes,
+      width: image.width,
+      height: image.height,
+      originalName: image.originalName,
+      createdAt: image.createdAt,
+      projectTitle: project?.videoTitle ?? image.projectTitle,
+      projectArchived: project?.isArchived ?? image.projectArchived,
+      parentImageId: image.parentImageId,
+    );
   }
 
   Future<List<ProjectImage>> _imagesFor(Project project) async {
@@ -492,6 +526,7 @@ class FakeProjectRepository implements ProjectRepository {
             createdAt: image.createdAt,
             projectTitle: project.videoTitle,
             projectArchived: project.isArchived,
+            parentImageId: image.parentImageId,
           ),
         )
         .toList();
@@ -604,9 +639,11 @@ class FakeProjectRepository implements ProjectRepository {
     );
 
     final sourceImages = await _imagesFor(source);
+    final copiedImageIds = <String, String>{};
     String? coverPath;
     for (final image in sourceImages) {
       final newId = _nextId();
+      copiedImageIds[image.id] = newId;
       final extension = image.storagePath.contains('.')
           ? image.storagePath.split('.').last
           : 'png';
@@ -629,6 +666,9 @@ class FakeProjectRepository implements ProjectRepository {
         createdAt: now,
         projectTitle: copy.videoTitle,
         projectArchived: false,
+        parentImageId: image.parentImageId == null
+            ? null
+            : copiedImageIds[image.parentImageId],
       );
       if (image.storagePath == source.coverImagePath) coverPath = path;
     }
@@ -806,11 +846,522 @@ class FakeImagePickerService implements ImagePickerService {
   }
 }
 
+GenerationJob testGenerationJob({
+  String id = 'job-1',
+  String uid = 'firebase-uid-1',
+  String projectId = 'project-1',
+  GenerationJobType type = GenerationJobType.generate,
+  GenerationJobStatus status = GenerationJobStatus.completed,
+  String provider = 'siliconflow',
+  String? textModel = 'nvidia/nemotron-3.5-super-vl',
+  String? imageModel = 'Qwen/Qwen-Image',
+  int requestedCount = 2,
+  int completedCount = 2,
+  int failedCount = 0,
+  String? errorCode,
+  String? errorMessage,
+  bool cancelRequested = false,
+  DateTime? createdAt,
+  DateTime? updatedAt,
+  DateTime? finishedAt,
+  String projectTitle = 'How I edit in ten minutes',
+}) {
+  final created = createdAt ?? DateTime(2026, 12, 10, 10);
+  return GenerationJob(
+    id: id,
+    ownerUid: uid,
+    projectId: projectId,
+    type: type,
+    status: status,
+    provider: provider,
+    textModel: textModel,
+    imageModel: imageModel,
+    requestedCount: requestedCount,
+    completedCount: completedCount,
+    failedCount: failedCount,
+    errorCode: errorCode,
+    errorMessage: errorMessage,
+    cancelRequested: cancelRequested,
+    createdAt: created,
+    updatedAt: updatedAt ?? created,
+    finishedAt: finishedAt,
+    projectTitle: projectTitle,
+  );
+}
+
+GenerationOutput testGenerationOutput({
+  String id = 'job-1-v1',
+  String jobId = 'job-1',
+  String projectId = 'project-1',
+  int variationIndex = 1,
+  GenerationOutputStatus status = GenerationOutputStatus.completed,
+  String? imageId = 'image-generated-1',
+  String? parentImageId,
+  String instruction = '',
+  String? maskPath,
+  String? replacementPath,
+  String provider = 'siliconflow',
+  String? model = 'Qwen/Qwen-Image',
+  String? errorCode,
+  String? errorMessage,
+  DateTime? createdAt,
+  DateTime? finishedAt,
+}) {
+  return GenerationOutput(
+    id: id,
+    jobId: jobId,
+    projectId: projectId,
+    variationIndex: variationIndex,
+    status: status,
+    imageId: imageId,
+    parentImageId: parentImageId,
+    editInstruction: instruction,
+    maskPath: maskPath,
+    replacementPath: replacementPath,
+    provider: provider,
+    model: model,
+    errorCode: errorCode,
+    errorMessage: errorMessage,
+    createdAt: createdAt ?? DateTime(2026, 12, 10, 10),
+    finishedAt: finishedAt,
+  );
+}
+
+ImageEdit testImageEdit({
+  String id = 'job-1-edit',
+  String uid = 'firebase-uid-1',
+  String projectId = 'project-1',
+  String parentImageId = 'image-generated-1',
+  String? resultImageId = 'image-generated-2',
+  String? jobId = 'job-1',
+  String instruction = 'Replace the background with a stormy harbour.',
+  String mode = 'whole_image',
+  String? maskPath,
+  String? replacementPath,
+  String provider = 'siliconflow',
+  String? model = 'Qwen/Qwen-Image-Edit-2509',
+  String status = 'completed',
+  String? errorCode,
+  String? errorMessage,
+  DateTime? keptAt,
+  DateTime? createdAt,
+  DateTime? completedAt,
+}) {
+  return ImageEdit(
+    id: id,
+    ownerUid: uid,
+    projectId: projectId,
+    parentImageId: parentImageId,
+    resultImageId: resultImageId,
+    jobId: jobId,
+    instruction: instruction,
+    mode: mode,
+    maskPath: maskPath,
+    replacementPath: replacementPath,
+    provider: provider,
+    model: model,
+    status: status,
+    errorCode: errorCode,
+    errorMessage: errorMessage,
+    keptAt: keptAt,
+    createdAt: createdAt ?? DateTime(2026, 12, 10, 10),
+    completedAt: completedAt,
+  );
+}
+
+/// In-memory generation repository. It never calls a provider or Supabase.
+class FakeGenerationRepository implements GenerationRepository {
+  final Map<String, GenerationJob> jobs = {};
+  final Map<String, List<GenerationOutput>> outputs = {};
+  final Map<String, List<ImageEdit>> edits = {};
+  final Map<String, StreamController<GenerationJobView>> _watchers = {};
+
+  int startCalls = 0;
+  int editCalls = 0;
+  int retryCalls = 0;
+  int startRequestedCount = 3;
+  Completer<void>? editGate;
+  final List<String?> retriedOutputIds = [];
+  int cancelCalls = 0;
+  int resumeCalls = 0;
+  int keepCalls = 0;
+  int uploadCalls = 0;
+
+  GenerationFailure? failNext;
+  GenerationJobView? nextStartView;
+  GenerationJobView? nextEditView;
+
+  final List<String> uploadedAssetPaths = [];
+  final List<String> keptEditIds = [];
+
+  void seedJob(GenerationJob job, {List<GenerationOutput>? outputs}) {
+    jobs[job.id] = job;
+    this.outputs[job.id] = List<GenerationOutput>.from(outputs ?? const []);
+  }
+
+  void seedEdit(ImageEdit edit) {
+    edits.putIfAbsent(edit.projectId, () => []).add(edit);
+  }
+
+  GenerationJobView snapshot(String jobId) {
+    final job = jobs[jobId]!;
+    return GenerationJobView(
+      job: job,
+      outputs: List<GenerationOutput>.from(outputs[jobId] ?? const []),
+      projectTitle: job.projectTitle,
+    );
+  }
+
+  void emit(String jobId) {
+    final controller = _watchers[jobId];
+    if (controller == null || controller.isClosed) return;
+    final view = snapshot(jobId);
+    controller.add(view);
+    if (view.job.isTerminal) {
+      _watchers.remove(jobId);
+      controller.close();
+    }
+  }
+
+  void _throwIfFailing() {
+    final failure = failNext;
+    if (failure != null) {
+      failNext = null;
+      throw failure;
+    }
+  }
+
+  @override
+  Future<GenerationJobView> startGeneration({
+    required String projectId,
+    required String jobId,
+    required String clientRequestId,
+  }) async {
+    startCalls++;
+    _throwIfFailing();
+    if (nextStartView != null) {
+      final view = nextStartView!;
+      nextStartView = null;
+      seedJob(view.job, outputs: view.outputs);
+      return view;
+    }
+    final job = testGenerationJob(
+      id: jobId,
+      projectId: projectId,
+      status: GenerationJobStatus.queued,
+      requestedCount: startRequestedCount,
+      completedCount: 0,
+    );
+    seedJob(job);
+    return snapshot(jobId);
+  }
+
+  @override
+  Future<GenerationJobView> startEdit({
+    required String projectId,
+    required String jobId,
+    required String clientRequestId,
+    required String parentImageId,
+    required String instruction,
+    required String mode,
+    String? maskPath,
+    String? replacementPath,
+  }) async {
+    editCalls++;
+    _throwIfFailing();
+    final gate = editGate;
+    if (gate != null) await gate.future;
+    if (nextEditView != null) {
+      final view = nextEditView!;
+      nextEditView = null;
+      seedJob(view.job, outputs: view.outputs);
+      return view;
+    }
+    final output = testGenerationOutput(
+      id: '$jobId-v1',
+      jobId: jobId,
+      projectId: projectId,
+      status: GenerationOutputStatus.queued,
+      imageId: null,
+      parentImageId: parentImageId,
+      instruction: instruction,
+      maskPath: maskPath,
+      replacementPath: replacementPath,
+    );
+    final job = testGenerationJob(
+      id: jobId,
+      projectId: projectId,
+      type: GenerationJobType.edit,
+      status: GenerationJobStatus.queued,
+      requestedCount: 1,
+      completedCount: 0,
+    );
+    seedJob(job, outputs: [output]);
+    return snapshot(jobId);
+  }
+
+  @override
+  Future<GenerationJobView> fetchJob(String jobId) async {
+    if (!jobs.containsKey(jobId)) {
+      throw const GenerationFailure(
+        GenerationFailureCode.notFound,
+        'This generation job no longer exists.',
+      );
+    }
+    return snapshot(jobId);
+  }
+
+  @override
+  Stream<GenerationJobView> watchJob(String jobId) {
+    final controller = StreamController<GenerationJobView>(
+      onListen: () => scheduleMicrotask(() => emit(jobId)),
+    );
+    _watchers[jobId] = controller;
+    return controller.stream;
+  }
+
+  @override
+  Future<List<GenerationJob>> fetchRecentJobs({int limit = 20}) async {
+    final list = jobs.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list.take(limit).toList(growable: false);
+  }
+
+  @override
+  Future<List<GenerationJob>> fetchProjectJobs(
+    String projectId, {
+    int limit = 10,
+  }) async {
+    final list = jobs.values.where((job) => job.projectId == projectId).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list.take(limit).toList(growable: false);
+  }
+
+  @override
+  Future<GenerationJobView> resumeJob(String jobId) async {
+    resumeCalls++;
+    final job = jobs[jobId];
+    if (job != null && !job.isTerminal) {
+      jobs[jobId] = job.copyWith(status: GenerationJobStatus.generating);
+      emit(jobId);
+    }
+    return snapshot(jobId);
+  }
+
+  @override
+  Future<GenerationJobView> retryJob(String jobId, {String? outputId}) async {
+    retryCalls++;
+    retriedOutputIds.add(outputId);
+    final job = jobs[jobId];
+    if (job != null) {
+      jobs[jobId] = job.copyWith(
+        status: GenerationJobStatus.preparing,
+        errorCode: '',
+        errorMessage: '',
+        cancelRequested: false,
+      );
+      emit(jobId);
+    }
+    return snapshot(jobId);
+  }
+
+  @override
+  Future<GenerationJobView> cancelJob(String jobId) async {
+    cancelCalls++;
+    final job = jobs[jobId];
+    if (job != null) {
+      jobs[jobId] = job.copyWith(
+        status: GenerationJobStatus.cancelled,
+        errorCode: 'cancelled',
+        errorMessage: 'Generation was cancelled.',
+      );
+      emit(jobId);
+    }
+    return snapshot(jobId);
+  }
+
+  @override
+  Future<List<ImageEdit>> fetchEditHistory(
+    String projectId, {
+    int limit = 50,
+  }) async {
+    final list = List<ImageEdit>.from(edits[projectId] ?? const [])
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list.take(limit).toList(growable: false);
+  }
+
+  @override
+  Future<GenerationOutput?> fetchOutputForImage(String imageId) async {
+    for (final list in outputs.values) {
+      for (final output in list) {
+        if (output.imageId == imageId) return output;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> keepEdit(String editId) async {
+    keepCalls++;
+    keptEditIds.add(editId);
+    _throwIfFailing();
+  }
+
+  @override
+  Future<String> uploadEditAsset({
+    required String projectId,
+    required String editId,
+    required String kind,
+    required Uint8List bytes,
+    required String mimeType,
+  }) async {
+    uploadCalls++;
+    _throwIfFailing();
+    final folder = kind == 'mask' ? 'masks' : 'replacements';
+    final extension = mimeType == 'image/png' ? 'png' : 'jpg';
+    final path =
+        'firebase-uid-1/projects/$projectId/$folder/$editId.$extension';
+    uploadedAssetPaths.add(path);
+    return path;
+  }
+}
+
+class FakeImageExportService implements ImageExportService {
+  FakeImageExportService({Uint8List? bytes}) : bytes = bytes ?? _tinyPng;
+
+  static final Uint8List _tinyPng = Uint8List.fromList(const [
+    0x89,
+    0x50,
+    0x4E,
+    0x47,
+    0x0D,
+    0x0A,
+    0x1A,
+    0x0A,
+    0x00,
+    0x00,
+    0x00,
+    0x0D,
+    0x49,
+    0x48,
+    0x44,
+    0x52,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x00,
+    0x00,
+    0x00,
+    0x01,
+    0x08,
+    0x06,
+    0x00,
+    0x00,
+    0x00,
+    0x1F,
+    0x15,
+    0xC4,
+    0x89,
+    0x00,
+    0x00,
+    0x00,
+    0x0D,
+    0x49,
+    0x44,
+    0x41,
+    0x54,
+    0x78,
+    0xDA,
+    0x63,
+    0xFC,
+    0xCF,
+    0xC0,
+    0xF0,
+    0x1F,
+    0x00,
+    0x05,
+    0x00,
+    0x01,
+    0xFF,
+    0x89,
+    0x99,
+    0x3D,
+    0x1D,
+    0x00,
+    0x00,
+    0x00,
+    0x00,
+    0x49,
+    0x45,
+    0x4E,
+    0x44,
+    0xAE,
+    0x42,
+    0x60,
+    0x82,
+  ]);
+
+  final Uint8List bytes;
+  int saveCalls = 0;
+  int shareCalls = 0;
+  int loadCalls = 0;
+  String? lastPath;
+  String? lastFileName;
+  ExportFailure? failNext;
+
+  void _throwIfFailing() {
+    final failure = failNext;
+    if (failure != null) {
+      failNext = null;
+      throw failure;
+    }
+  }
+
+  @override
+  Future<Uint8List> loadStorageImage(String storagePath) async {
+    loadCalls++;
+    lastPath = storagePath;
+    _throwIfFailing();
+    return bytes;
+  }
+
+  @override
+  Future<Uint8List> loadUrl(String url) async {
+    loadCalls++;
+    _throwIfFailing();
+    return bytes;
+  }
+
+  @override
+  Future<void> saveToGallery({
+    required Uint8List bytes,
+    required String fileName,
+  }) async {
+    saveCalls++;
+    lastFileName = fileName;
+    _throwIfFailing();
+  }
+
+  @override
+  Future<void> shareImage({
+    required Uint8List bytes,
+    required String fileName,
+    Rect? sharePositionOrigin,
+  }) async {
+    shareCalls++;
+    lastFileName = fileName;
+    _throwIfFailing();
+  }
+}
+
 List<Override> testOverrides({
   required FakeAuthService auth,
   required FakeProfileService profile,
   FakeProjectRepository? projects,
   FakeImagePickerService? picker,
+  FakeGenerationRepository? generation,
+  FakeImageExportService? export,
   String Function()? nextId,
   AppEnvironment? environment,
   List<Override> extraOverrides = const [],
@@ -825,6 +1376,15 @@ List<Override> testOverrides({
     imagePickerServiceProvider.overrideWithValue(
       picker ?? FakeImagePickerService(),
     ),
+    generationRepositoryProvider.overrideWithValue(
+      generation ?? FakeGenerationRepository(),
+    ),
+    imageExportServiceProvider.overrideWithValue(
+      export ?? FakeImageExportService(),
+    ),
+    generationPollIntervalProvider.overrideWithValue(
+      const Duration(milliseconds: 20),
+    ),
     idGeneratorProvider.overrideWithValue(
       nextId ?? () => 'generated-${DateTime.now().microsecondsSinceEpoch}',
     ),
@@ -837,6 +1397,8 @@ Widget buildTestApp({
   required FakeProfileService profile,
   FakeProjectRepository? projects,
   FakeImagePickerService? picker,
+  FakeGenerationRepository? generation,
+  FakeImageExportService? export,
   String Function()? nextId,
   AppEnvironment? environment,
   List<Override> extraOverrides = const [],
@@ -847,6 +1409,8 @@ Widget buildTestApp({
       profile: profile,
       projects: projects,
       picker: picker,
+      generation: generation,
+      export: export,
       nextId: nextId,
       environment: environment,
       extraOverrides: extraOverrides,

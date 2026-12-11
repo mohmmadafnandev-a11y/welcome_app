@@ -12,6 +12,9 @@ import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/terms_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
 import '../../features/gallery/presentation/gallery_screen.dart';
+import '../../features/generation/presentation/edit_result_screen.dart';
+import '../../features/generation/presentation/generated_image_screen.dart';
+import '../../features/generation/presentation/image_editor_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/legal/legal_content.dart';
 import '../../features/legal/legal_document_screen.dart';
@@ -186,6 +189,25 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/projects/:projectId',
         builder: (context, state) =>
             ProjectDetailsScreen(projectId: state.pathParameters['projectId']!),
+      ),
+      GoRoute(
+        path: '/images/:imageId/edit',
+        pageBuilder: (context, state) => _editorPage(
+          state,
+          ImageEditorScreen(imageId: state.pathParameters['imageId']!),
+        ),
+      ),
+      GoRoute(
+        path: '/images/:imageId',
+        builder: (context, state) =>
+            GeneratedImageScreen(imageId: state.pathParameters['imageId']!),
+      ),
+      GoRoute(
+        path: '/edits/:jobId',
+        pageBuilder: (context, state) => _editorPage(
+          state,
+          EditResultScreen(jobId: state.pathParameters['jobId']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.archive,

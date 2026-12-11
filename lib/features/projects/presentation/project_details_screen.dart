@@ -13,6 +13,11 @@ import '../../../core/widgets/media/sc_remote_image.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
 import '../../../core/widgets/states/sc_loading_skeleton.dart';
+import '../../generation/application/generation_providers.dart';
+import '../../generation/data/generation_failures.dart';
+import '../../generation/domain/generation_job.dart';
+import '../../generation/presentation/widgets/generate_sheet.dart';
+import '../../generation/presentation/widgets/generation_status_card.dart';
 import '../application/project_providers.dart';
 import '../data/project_failures.dart';
 import '../domain/project.dart';
@@ -151,6 +156,84 @@ class _DetailsBody extends ConsumerWidget {
     context.pop();
   }
 
+  Future<void> _generate(
+    BuildContext context,
+    WidgetRef ref,
+    int referenceCount,
+  ) async {
+    final confirmed = await showGenerateSheet(
+      context: context,
+      project: project,
+      referenceCount: referenceCount,
+    );
+    if (!confirmed || !context.mounted) return;
+    try {
+      await ref.read(generationActionsProvider).generate(project);
+      if (context.mounted) {
+        showProjectMessage(
+          context,
+          'Generation started. Progress stays visible on Home.',
+        );
+      }
+    } catch (error) {
+      if (context.mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
+  }
+
+  Future<void> _retryJob(
+    BuildContext context,
+    WidgetRef ref,
+    GenerationJob job,
+  ) async {
+    try {
+      await ref.read(generationActionsProvider).retryJob(job);
+      if (context.mounted) {
+        showProjectMessage(context, 'Retrying failed images.');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
+  }
+
+  Future<void> _cancelJob(
+    BuildContext context,
+    WidgetRef ref,
+    GenerationJob job,
+  ) async {
+    final confirmed = await showProjectConfirmation(
+      context: context,
+      title: 'Cancel generation?',
+      message:
+          'Finished variations are kept. Variations still queued will be '
+          'cancelled.',
+      confirmLabel: 'Cancel job',
+      destructive: true,
+      action: () => ref.read(generationActionsProvider).cancelJob(job),
+    );
+    if (confirmed && context.mounted) {
+      showProjectMessage(context, 'Generation cancelled.');
+    }
+  }
+
+  Future<void> _resumeJob(
+    BuildContext context,
+    WidgetRef ref,
+    GenerationJob job,
+  ) async {
+    try {
+      await ref.read(generationActionsProvider).resume(job);
+      if (context.mounted) showProjectMessage(context, 'Resuming generation.');
+    } catch (error) {
+      if (context.mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.scColors;
@@ -158,6 +241,21 @@ class _DetailsBody extends ConsumerWidget {
     final generated = details.generatedImages;
     final references = details.referenceImages;
     final previewPath = details.previewPath;
+    final jobs =
+        ref.watch(projectJobsProvider(project.id)).value ??
+        const <GenerationJob>[];
+    GenerationJob? activeJob;
+    GenerationJob? issueJob;
+    for (final job in jobs) {
+      if (job.isActive && activeJob == null) {
+        activeJob = job;
+      } else if (!job.isActive &&
+          job.status != GenerationJobStatus.completed &&
+          issueJob == null) {
+        issueJob = job;
+      }
+    }
+    final visibleJob = activeJob ?? issueJob;
 
     return Scaffold(
       body: SafeArea(
@@ -211,41 +309,54 @@ class _DetailsBody extends ConsumerWidget {
                           )
                         else
                           const _EmptyPreview(),
-                        if (generated.length > 1) ...[
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            height: 64,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: generated.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (context, index) {
-                                final image = generated[index];
-                                return SizedBox(
-                                  width: 96,
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: InkWell(
-                                      onTap: () => showImageDetailsSheet(
-                                        context: context,
-                                        image: image,
-                                      ),
-                                      child: ScStorageImage(
-                                        storagePath: image.storagePath,
-                                        cacheWidth: 240,
-                                        iconSize: 20,
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
+                        if (visibleJob != null) ...[
+                          const SizedBox(height: AppSpacing.md),
+                          GenerationStatusCard(
+                            job: visibleJob,
+                            onRetry: visibleJob.canRetry
+                                ? () => _retryJob(context, ref, visibleJob)
+                                : null,
+                            onCancel: visibleJob.isActive
+                                ? () => _cancelJob(context, ref, visibleJob)
+                                : null,
+                            onResume: visibleJob.isActive
+                                ? () => _resumeJob(context, ref, visibleJob)
+                                : null,
                           ),
+                        ],
+                        if (generated.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.lg),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Generated variations',
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                              Text(
+                                '${generated.length}',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          _GeneratedGrid(images: generated),
                         ],
                         const SizedBox(height: AppSpacing.lg),
                         if (!project.isArchived) ...[
                           ScPrimaryButton(
+                            label: generated.isEmpty
+                                ? 'Generate thumbnails'
+                                : 'Generate more',
+                            icon: Icons.auto_awesome,
+                            onPressed: () =>
+                                _generate(context, ref, references.length),
+                          ),
+                          const SizedBox(height: 10),
+                          ScSecondaryButton(
                             label: 'Edit project',
                             icon: Icons.edit_outlined,
                             onPressed: () =>
@@ -397,13 +508,13 @@ class _EmptyPreview extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'No thumbnail generated yet',
+                    'No generated thumbnail yet',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleSmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Generation will be available in a later phase.',
+                    'Generate a variation from this project when you are ready.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
@@ -416,6 +527,118 @@ class _EmptyPreview extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+class _GeneratedGrid extends StatelessWidget {
+  const _GeneratedGrid({required this.images});
+
+  final List<ProjectImage> images;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 640 ? 3 : 2;
+        const gap = 10.0;
+        final itemWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final image in images)
+              SizedBox(
+                width: itemWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ClipRRect(
+                      borderRadius: AppRadii.allMd,
+                      child: AspectRatio(
+                        aspectRatio: _ratio(image),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Material(
+                              color: colors.surfaceHigh,
+                              child: InkWell(
+                                onTap: () =>
+                                    context.push('/images/${image.id}'),
+                                child: ScStorageImage(
+                                  storagePath: image.storagePath,
+                                  cacheWidth:
+                                      (itemWidth *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .clamp(320, 900)
+                                          .round(),
+                                  iconSize: 22,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: Tooltip(
+                                message: 'Edit thumbnail',
+                                child: Material(
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                  shape: const CircleBorder(),
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: () => context.push(
+                                      '/images/${image.id}/edit',
+                                    ),
+                                    child: const SizedBox(
+                                      width: 36,
+                                      height: 36,
+                                      child: Icon(
+                                        Icons.brush_outlined,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      image.parentImageId != null ? 'Edited' : 'Generated',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    Text(
+                      image.resolutionLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  static double _ratio(ProjectImage image) {
+    final width = image.width;
+    final height = image.height;
+    if (width == null || height == null || height <= 0) return 16 / 9;
+    return (width / height).clamp(0.5, 2.2);
   }
 }
 

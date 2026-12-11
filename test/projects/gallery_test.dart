@@ -84,7 +84,7 @@ void main() {
 
     expect(find.text('No generated thumbnails yet'), findsOneWidget);
     expect(
-      find.textContaining('generation is available in a later phase'),
+      find.textContaining('Generate thumbnails from a project'),
       findsOneWidget,
     );
 

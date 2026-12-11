@@ -61,6 +61,13 @@ final projectDetailsProvider = FutureProvider.autoDispose
           .fetchProjectDetails(projectId);
     }, retry: _noAutomaticRetry);
 
+final projectImageProvider = FutureProvider.autoDispose
+    .family<ProjectImage?, String>((ref, imageId) async {
+      final user = ref.watch(authStateProvider).value;
+      if (user == null) return null;
+      return ref.watch(projectRepositoryProvider).fetchImage(imageId);
+    }, retry: _noAutomaticRetry);
+
 final signedUrlProvider = FutureProvider.autoDispose.family<String, String>((
   ref,
   storagePath,
@@ -213,6 +220,9 @@ class _UnavailableProjectRepository implements ProjectRepository {
   @override
   Future<List<ProjectImage>> fetchGalleryImages(ProjectImageKind kind) async =>
       throw _failure;
+
+  @override
+  Future<ProjectImage?> fetchImage(String imageId) async => throw _failure;
 
   @override
   Future<Project> createProject({

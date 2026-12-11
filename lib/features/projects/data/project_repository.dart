@@ -20,6 +20,8 @@ abstract class ProjectRepository {
 
   Future<List<ProjectImage>> fetchGalleryImages(ProjectImageKind kind);
 
+  Future<ProjectImage?> fetchImage(String imageId);
+
   /// Idempotent on [projectId] so retrying a timed-out submit cannot create a
   /// second project.
   Future<Project> createProject({

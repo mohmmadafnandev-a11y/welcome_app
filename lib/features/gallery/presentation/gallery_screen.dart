@@ -82,8 +82,8 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                             icon: Icons.auto_awesome_outlined,
                             title: 'No generated thumbnails yet',
                             message:
-                                'Generated thumbnails will appear here when '
-                                'generation is available in a later phase.',
+                                'Generate thumbnails from a project and they '
+                                'will appear here.',
                           )
                         : ScEmptyState(
                             icon: Icons.image_outlined,
@@ -141,8 +141,13 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
             return _GalleryImageCard(
               key: ValueKey(image.id),
               image: image,
-              onTap: () =>
-                  showImageDetailsSheet(context: context, image: image),
+              onTap: () {
+                if (image.isGenerated) {
+                  context.push('/images/${image.id}');
+                } else {
+                  showImageDetailsSheet(context: context, image: image);
+                }
+              },
             );
           }, childCount: images.length),
         );

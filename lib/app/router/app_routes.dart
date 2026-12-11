@@ -21,4 +21,7 @@ abstract final class AppRoutes {
 
   static String projectDetails(String projectId) => '/projects/$projectId';
   static String projectEdit(String projectId) => '/projects/$projectId/edit';
+  static String imageDetails(String imageId) => '/images/$imageId';
+  static String imageEdit(String imageId) => '/images/$imageId/edit';
+  static String editResult(String jobId) => '/edits/$jobId';
 }

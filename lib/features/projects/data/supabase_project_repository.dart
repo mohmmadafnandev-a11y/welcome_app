@@ -162,6 +162,7 @@ class SupabaseProjectRepository implements ProjectRepository {
           .select(
             'id, project_id, firebase_uid, kind, category, storage_path, '
             'mime_type, size_bytes, width, height, original_name, created_at, '
+            'parent_image_id, '
             'project:projects(id, video_title, archived_at)',
           )
           .eq('firebase_uid', uid)
@@ -170,6 +171,31 @@ class SupabaseProjectRepository implements ProjectRepository {
       return rows
           .map((row) => ProjectImage.fromMap(Map<String, dynamic>.from(row)))
           .toList(growable: false);
+    } on PostgrestException catch (error) {
+      throw _mapPostgrest(error);
+    } catch (error) {
+      throw _mapUnexpected(error);
+    }
+  }
+
+  @override
+  Future<ProjectImage?> fetchImage(String imageId) async {
+    _validateId(imageId, 'image');
+    final uid = _requireUid();
+    try {
+      final row = await _client
+          .from('project_images')
+          .select(
+            'id, project_id, firebase_uid, kind, category, storage_path, '
+            'mime_type, size_bytes, width, height, original_name, created_at, '
+            'parent_image_id, '
+            'project:projects(id, video_title, archived_at)',
+          )
+          .eq('id', imageId)
+          .eq('firebase_uid', uid)
+          .maybeSingle();
+      if (row == null) return null;
+      return ProjectImage.fromMap(Map<String, dynamic>.from(row));
     } on PostgrestException catch (error) {
       throw _mapPostgrest(error);
     } catch (error) {
@@ -255,6 +281,7 @@ class SupabaseProjectRepository implements ProjectRepository {
 
     final sourceImages = await _fetchProjectImages(projectId, source);
     final copiedPaths = <String>[];
+    final copiedImageIds = <String, String>{};
     String? copiedCoverPath;
     var projectCreated = false;
 
@@ -301,6 +328,7 @@ class SupabaseProjectRepository implements ProjectRepository {
               );
         await _storage.copy(image.storagePath, newPath);
         copiedPaths.add(newPath);
+        copiedImageIds[image.id] = newImageId;
         await _client.from('project_images').insert({
           'id': newImageId,
           'project_id': newProjectId,
@@ -313,6 +341,7 @@ class SupabaseProjectRepository implements ProjectRepository {
           'width': image.width,
           'height': image.height,
           'original_name': image.originalName,
+          'parent_image_id': copiedImageIds[image.parentImageId],
         });
         if (image.storagePath == source.coverImagePath) {
           copiedCoverPath = newPath;

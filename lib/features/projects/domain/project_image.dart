@@ -23,6 +23,7 @@ class ProjectImage {
     required this.createdAt,
     required this.projectTitle,
     required this.projectArchived,
+    this.parentImageId,
   });
 
   final String id;
@@ -37,6 +38,9 @@ class ProjectImage {
   final int? height;
   final String originalName;
   final DateTime? createdAt;
+
+  /// Set when this generated image is the result of editing another image.
+  final String? parentImageId;
 
   /// Present when the image was fetched with its project relation.
   final String? projectTitle;
@@ -92,6 +96,7 @@ class ProjectImage {
       projectArchived:
           projectArchived ??
           (projectMap?['archived_at'] != null ? true : false),
+      parentImageId: _parseNullableString(map['parent_image_id']),
     );
   }
 
@@ -111,7 +116,13 @@ class ProjectImage {
       createdAt: createdAt,
       projectTitle: projectTitle,
       projectArchived: projectArchived,
+      parentImageId: parentImageId,
     );
+  }
+
+  static String? _parseNullableString(Object? value) {
+    final text = value?.toString().trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   static int? _parseInt(Object? value) {

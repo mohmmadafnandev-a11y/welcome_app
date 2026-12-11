@@ -4,9 +4,10 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 3 — Core application: projects, gallery and reference management.
-Implemented and tested with mocked backends; live Supabase persistence requires
-the migration and credentials documented in `docs/part3/setup.md`.
+Part 4 — AI generation, orchestration, image editing and export.
+Implemented and tested with mocked backends; live AI/Supabase generation
+requires the migration, Edge Function deployment and secrets documented in
+`docs/part4/setup.md`.
 
 Implemented: Firebase email/password auth with verification, Google sign-in,
 session restore and remember-me, terms gate, Supabase profile storage with RLS,
@@ -14,9 +15,18 @@ routing guards, account/settings/appearance screens, legal viewer, sign out,
 project create/edit/duplicate/archive/delete, staged reference uploads to a
 private Supabase bucket, generated/uploaded gallery, and image details.
 
-Not implemented (by design): AI generation, image editing/inpainting, credits,
-payments, subscriptions, social features, account deletion and email/password
-changes.
+Part 4 adds: provider-independent text orchestration and image generation behind
+a secure Supabase Edge Function with Firebase JWT verification and SELECT-only
+RLS; strict structured prompt validation; 1–5 variations, five aspect ratios,
+seven styles plus AI recommendation; durable recoverable jobs with partial
+failures, retries and cancellation; generated-image viewer; region/mask editor
+with real coordinate mapping; before/after comparison; persistent editing
+history; keep-changes; and real gallery save/share with graceful permission
+denial.
+
+Not implemented (by design): credits, payments, subscriptions, social features,
+account deletion and email/password changes. Masked inpainting is not claimed
+because the configured provider endpoint documents no mask support.
 
 Project screens show a configuration error rather than sample data when
 Firebase/Supabase defines are absent.
@@ -50,6 +60,9 @@ lib/
 docs/part1/ architecture, screen inventory, design system, deps, limitations
 docs/part2/ auth setup, architecture, verification, Supabase SQL
 docs/part3/ project setup, Supabase SQL/RLS, storage, architecture, verification
+docs/part4/ AI architecture, providers/prompts, jobs, editing, storage/security,
+            setup, verification, generation SQL
+supabase/functions/ generation-worker Edge Function + shared modules + Deno tests
 ```
 
 ## Design source

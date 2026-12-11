@@ -154,7 +154,7 @@ void main() {
     await tester.pumpAndSettle();
     await openDetails(tester, 'Before edit');
 
-    await tester.tap(find.widgetWithText(ScPrimaryButton, 'Edit project'));
+    await tester.tap(find.widgetWithText(ScSecondaryButton, 'Edit project'));
     await tester.pumpAndSettle();
 
     expect(find.text('Edit project'), findsWidgets);

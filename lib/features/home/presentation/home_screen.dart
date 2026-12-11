@@ -13,18 +13,46 @@ import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
 import '../../../core/widgets/surfaces/sc_section_header.dart';
 import '../../auth/application/auth_flow.dart';
+import '../../generation/application/generation_providers.dart';
+import '../../generation/data/generation_failures.dart';
+import '../../generation/domain/generation_job.dart';
+import '../../generation/presentation/widgets/generation_status_card.dart';
 import '../../projects/application/project_providers.dart';
 import '../../projects/data/project_failures.dart';
 import '../../projects/domain/project.dart';
 import '../../projects/presentation/widgets/project_grid.dart';
 import '../../projects/presentation/widgets/project_menu.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(generationActionsProvider).recoverActiveJobs();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final projects = ref.watch(activeProjectsProvider);
+    final recentJobs =
+        ref.watch(recentJobsProvider).value ?? const <GenerationJob>[];
+    final visibleJobs = recentJobs
+        .where(
+          (job) =>
+              job.isActive ||
+              job.status == GenerationJobStatus.failed ||
+              job.status == GenerationJobStatus.partiallyCompleted,
+        )
+        .take(2)
+        .toList(growable: false);
     final theme = Theme.of(context);
     final colors = context.scColors;
     final flow = ref.watch(authFlowProvider);
@@ -38,6 +66,7 @@ class HomeScreen extends ConsumerWidget {
           ScSliverPage(
             onRefresh: () async {
               ref.invalidate(activeProjectsProvider);
+              ref.invalidate(recentJobsProvider);
               try {
                 await ref.read(activeProjectsProvider.future);
               } catch (_) {
@@ -101,6 +130,38 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 28)),
+              if (visibleJobs.isNotEmpty) ...[
+                SliverToBoxAdapter(
+                  child: ScSectionHeader(
+                    title: 'Generation',
+                    trailing: Text(
+                      visibleJobs.any((job) => job.isActive)
+                          ? 'In progress'
+                          : 'Needs attention',
+                    ),
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      for (final job in visibleJobs)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: GenerationStatusCard(
+                            job: job,
+                            onOpen: () =>
+                                context.push('/projects/${job.projectId}'),
+                            onRetry: job.canRetry ? () => _retry(job) : null,
+                            onCancel: job.isActive ? () => _cancel(job) : null,
+                            onResume: job.isActive ? () => _resume(job) : null,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SliverToBoxAdapter(child: SizedBox(height: 18)),
+              ],
               SliverToBoxAdapter(
                 child: ScSectionHeader(
                   title: 'Recent projects',
@@ -159,6 +220,39 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _retry(GenerationJob job) async {
+    try {
+      await ref.read(generationActionsProvider).retryJob(job);
+      if (mounted) showProjectMessage(context, 'Retrying failed variations.');
+    } catch (error) {
+      if (mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
+  }
+
+  Future<void> _cancel(GenerationJob job) async {
+    try {
+      await ref.read(generationActionsProvider).cancelJob(job);
+      if (mounted) showProjectMessage(context, 'Generation cancelled.');
+    } catch (error) {
+      if (mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
+  }
+
+  Future<void> _resume(GenerationJob job) async {
+    try {
+      await ref.read(generationActionsProvider).resume(job);
+      if (mounted) showProjectMessage(context, 'Resuming generation.');
+    } catch (error) {
+      if (mounted) {
+        showProjectMessage(context, generationErrorMessage(error), error: true);
+      }
+    }
   }
 
   static String _countLabel(List<Project> projects) {

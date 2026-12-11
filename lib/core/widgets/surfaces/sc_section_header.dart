@@ -11,19 +11,30 @@ class ScSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.scColors;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Flexible(
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        if (trailing != null)
-          DefaultTextStyle.merge(
-            style: TextStyle(color: colors.onSurfaceVariant),
-            child: trailing!,
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
           ),
-      ],
+          if (trailing != null) ...[
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: colors.onSurfaceVariant),
+                textAlign: TextAlign.end,
+                child: trailing!,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
