@@ -84,3 +84,10 @@ export function assertConfigured(): void {
   void config.openRouterKey;
   void config.siliconFlowKey;
 }
+
+/** Billing only needs Supabase and Firebase; AI keys are not required. */
+export function assertBillingConfigured(): void {
+  void config.supabaseUrl;
+  void config.serviceRoleKey;
+  void config.firebaseProjectId;
+}

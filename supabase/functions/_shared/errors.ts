@@ -8,6 +8,7 @@ export type SafeErrorCode =
   | "validation"
   | "capability_unavailable"
   | "rate_limited"
+  | "insufficient_credits"
   | "provider_timeout"
   | "provider_unavailable"
   | "provider_invalid"
@@ -56,6 +57,14 @@ export function unauthorized(): AppError {
 
 export function capabilityUnavailable(message: string): AppError {
   return new AppError("capability_unavailable", message, 422);
+}
+
+export function insufficientCredits(): AppError {
+  return new AppError(
+    "insufficient_credits",
+    "You do not have enough credits for this request. View plans or buy credits.",
+    402,
+  );
 }
 
 export function providerError(status: number, message: string): AppError {

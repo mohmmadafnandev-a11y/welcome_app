@@ -12,6 +12,13 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String appearance = '/settings/appearance';
 
+  static const String billing = '/billing';
+  static const String billingPlans = '/billing/plans';
+  static const String billingCredits = '/billing/credits';
+  static const String billingHistory = '/billing/history';
+
+  static String billingPlanDetails(String planId) => '/billing/plans/$planId';
+
   static const String home = '/home';
   static const String gallery = '/gallery';
   static const String settings = '/settings';

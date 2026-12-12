@@ -6,6 +6,7 @@ import 'package:stillcraft/core/glass/glass_nav_bar.dart';
 import 'package:stillcraft/core/theme/app_theme.dart';
 import 'package:stillcraft/features/auth/presentation/register_screen.dart';
 import 'package:stillcraft/features/auth/presentation/terms_screen.dart';
+import 'package:stillcraft/features/billing/application/billing_providers.dart';
 import 'package:stillcraft/services/auth/auth_providers.dart';
 import 'package:stillcraft/services/profile/profile_providers.dart';
 
@@ -17,6 +18,7 @@ Widget harness(Widget screen, FakeAuthService auth) {
       appEnvironmentProvider.overrideWithValue(testEnvironment()),
       authServiceProvider.overrideWithValue(auth),
       profileServiceProvider.overrideWithValue(FakeProfileService()),
+      billingRepositoryProvider.overrideWithValue(FakeBillingRepository()),
     ],
     child: MaterialApp(theme: scTheme(Brightness.dark), home: screen),
   );

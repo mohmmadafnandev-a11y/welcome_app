@@ -4,10 +4,10 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 4 — AI generation, orchestration, image editing and export.
-Implemented and tested with mocked backends; live AI/Supabase generation
-requires the migration, Edge Function deployment and secrets documented in
-`docs/part4/setup.md`.
+Part 5 — credit-based plan and subscription foundation.
+Implemented and tested with mocked backends; live plans, credits and Edge
+Functions require the migration and deployment documented in
+`docs/part5/setup.md`.
 
 Implemented: Firebase email/password auth with verification, Google sign-in,
 session restore and remember-me, terms gate, Supabase profile storage with RLS,
@@ -24,9 +24,19 @@ with real coordinate mapping; before/after comparison; persistent editing
 history; keep-changes; and real gallery save/share with graceful permission
 denial.
 
-Not implemented (by design): credits, payments, subscriptions, social features,
-account deletion and email/password changes. Masked inpainting is not claimed
-because the configured provider endpoint documents no mask support.
+Part 5 adds: a server-owned plan catalogue (Free, Starter, Pro) and credit
+ledger; one-time welcome credits; configurable generation/edit costs; atomic
+deduction and idempotent refunds for failed or cancelled variations; demo plan
+activation controlled by a server switch and clearly labelled as a demo; plan
+and balance surfaces on Home, Settings and Profile; credit history; a
+catalogue-only credit-pack screen with no checkout; and a provider-agnostic
+payment foundation. Final prices and monthly allowances are intentionally
+undecided and render as “to be announced”.
+
+Not implemented (by design): real payments, checkout, paid subscriptions,
+credit expiry jobs, social features, account deletion and email/password
+changes. Masked inpainting is not claimed because the configured provider
+endpoint documents no mask support.
 
 Project screens show a configuration error rather than sample data when
 Firebase/Supabase defines are absent.
@@ -62,7 +72,10 @@ docs/part2/ auth setup, architecture, verification, Supabase SQL
 docs/part3/ project setup, Supabase SQL/RLS, storage, architecture, verification
 docs/part4/ AI architecture, providers/prompts, jobs, editing, storage/security,
             setup, verification, generation SQL
-supabase/functions/ generation-worker Edge Function + shared modules + Deno tests
+docs/part5/ plan/credit architecture, ledger, generation billing, security,
+            setup, verification, payment foundation, billing SQL
+supabase/functions/ generation-worker + billing-worker Edge Functions,
+                    shared modules and Deno tests
 ```
 
 ## Design source

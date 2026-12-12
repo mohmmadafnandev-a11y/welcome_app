@@ -13,6 +13,7 @@ import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
 import '../../../core/widgets/surfaces/sc_section_header.dart';
 import '../../auth/application/auth_flow.dart';
+import '../../billing/application/billing_providers.dart';
 import '../../generation/application/generation_providers.dart';
 import '../../generation/data/generation_failures.dart';
 import '../../generation/domain/generation_job.dart';
@@ -58,6 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final flow = ref.watch(authFlowProvider);
     final displayName = flow.profile?.fullName ?? flow.user?.displayName ?? '';
     final initials = flow.profile?.initials ?? flow.user?.initials ?? '?';
+    final balance = ref.watch(billingSummaryProvider).value?.account.balance;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -89,6 +91,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
+                    if (balance != null) ...[
+                      _CreditChip(
+                        balance: balance,
+                        onTap: () => context.push('/billing'),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
                     IconButton(
                       onPressed: () => context.push('/archive'),
                       tooltip: 'Archive',
@@ -345,6 +354,55 @@ class _CreateFab extends StatelessWidget {
               width: 56,
               height: 56,
               child: Icon(Icons.add, size: 26, color: colors.onPrimary),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact, honest balance shortcut. Hidden until the server reports a balance
+/// so the top bar never shows a guessed number.
+class _CreditChip extends StatelessWidget {
+  const _CreditChip({required this.balance, required this.onTap});
+
+  final int balance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: '$balance credits. Open plan and credits.',
+      child: Material(
+        color: colors.surfaceHigh,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.toll_outlined,
+                  size: 16,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '$balance',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: colors.onSurface,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

@@ -1,0 +1,100 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radii.dart';
+import '../../../core/widgets/layout/sc_page.dart';
+import '../../../core/widgets/layout/sc_top_bar.dart';
+import '../../../core/widgets/states/sc_error_state.dart';
+import '../application/billing_providers.dart';
+import '../data/billing_failures.dart';
+import 'widgets/billing_widgets.dart';
+
+class PlansScreen extends ConsumerWidget {
+  const PlansScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalogue = ref.watch(planCatalogueProvider);
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      body: ScResponsivePage(
+        topPadding: 4,
+        children: [
+          const ScTopBar(title: 'Plans'),
+          const SizedBox(height: 12),
+          catalogue.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (error, stackTrace) => ScErrorState(
+              title: 'Plans could not load',
+              message: billingErrorMessage(error),
+              onRetry: () => ref.invalidate(planCatalogueProvider),
+            ),
+            data: (value) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Balance: ${value.balance} credits',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    value.demoMode
+                        ? 'Demo mode is enabled on this server. You can activate a '
+                              'plan for testing; no payment is processed.'
+                        : 'Plan changes are unavailable in this build. No payment is '
+                              'processed.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  for (final plan in value.plans) ...[
+                    PlanTile(
+                      plan: plan,
+                      isCurrent: plan.id == value.currentPlanId,
+                      onTap: () => context.push('/billing/plans/${plan.id}'),
+                      onActivate: plan.id == value.currentPlanId
+                          ? null
+                          : () => context.push('/billing/plans/${plan.id}'),
+                      activationLabel: 'View plan',
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceLow,
+                      borderRadius: AppRadii.allMd,
+                      border: Border.all(
+                        color: colors.outlineVariant.withValues(alpha: 0.5),
+                      ),
+                    ),
+                    child: Text(
+                      'Monthly allowances and prices are configuration entries. '
+                      'Where they are not decided, this screen says they are to be '
+                      'announced instead of showing a made-up number.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

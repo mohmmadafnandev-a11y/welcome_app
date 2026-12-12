@@ -9,6 +9,7 @@ import '../../../core/widgets/layout/sc_page.dart';
 import '../../../core/widgets/surfaces/sc_section_header.dart';
 import '../../auth/application/auth_flow.dart';
 import '../../auth/presentation/widgets/sign_out_dialog.dart';
+import '../../billing/application/billing_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -30,6 +31,15 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final flow = ref.watch(authFlowProvider);
     final mode = ref.watch(themeModeProvider);
+    final billing = ref.watch(billingSummaryProvider);
+    final billingSummary = billing.value;
+
+    final billingSubtitle = billingSummary == null
+        ? 'View plans and credit activity'
+        : '${billingSummary.account.balance} credits available';
+    final billingValue = billingSummary == null
+        ? '—'
+        : billingSummary.plan.displayName;
 
     final name = flow.profile?.fullName.isNotEmpty == true
         ? flow.profile!.fullName
@@ -75,6 +85,20 @@ class SettingsScreen extends ConsumerWidget {
               label: 'Theme',
               value: _modeLabel(mode),
               onTap: () => context.push('/settings/appearance'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        const ScSectionHeader(title: 'Plan and credits'),
+        const SizedBox(height: 10),
+        _SettingsGroup(
+          children: [
+            _SettingsRow(
+              icon: Icons.workspace_premium_outlined,
+              label: 'Plan & credits',
+              subtitle: billingSubtitle,
+              value: billingValue,
+              onTap: () => context.push('/billing'),
             ),
           ],
         ),

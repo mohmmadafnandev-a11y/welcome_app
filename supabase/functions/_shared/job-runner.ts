@@ -1,5 +1,9 @@
 import { config } from "./config.ts";
-import { capabilityUnavailable, AppError } from "./errors.ts";
+import {
+  capabilityUnavailable,
+  AppError,
+  insufficientCredits,
+} from "./errors.ts";
 import {
   editCapabilities,
   imageCapabilities,
@@ -11,6 +15,18 @@ import {
   validateProviderSelection,
 } from "./capabilities.ts";
 import { serviceClient } from "./db.ts";
+import {
+  chargeJob,
+  chargeJobRetry,
+  chargeOutputRetry,
+  creditBalance,
+  creditCosts,
+  refundFailedOutputs,
+  refundUnstartedJob,
+  reverseCharge,
+  reverseJobRetry,
+  reverseOutputRetry,
+} from "./billing.ts";
 import { orchestrate, type OrchestrationReference } from "./orchestrator.ts";
 import {
   buildFinalPrompt,
@@ -131,6 +147,17 @@ async function findByClientRequest(
   return (data as Row | null) ?? null;
 }
 
+async function findByJobId(uid: string, jobId: string): Promise<Row | null> {
+  const db = serviceClient();
+  const { data } = await db
+    .from("generation_jobs")
+    .select("id")
+    .eq("firebase_uid", uid)
+    .eq("id", jobId)
+    .maybeSingle();
+  return (data as Row | null) ?? null;
+}
+
 export async function loadJobView(
   uid: string,
   jobId: string,
@@ -244,6 +271,10 @@ export async function startGeneration(args: {
   const style = parseStyle(project.style);
   validateProviderSelection(config.imageModel, ratio);
 
+  const costs = await creditCosts();
+  const requiredCredits = count * costs.generation;
+  await chargeJob(args.uid, jobId, requiredCredits, "generate");
+
   const db = serviceClient();
   const { data, error } = await db
     .from("generation_jobs")
@@ -269,6 +300,18 @@ export async function startGeneration(args: {
 
   if (error) {
     if (error.code === "23505") {
+      // The same job already exists (a resubmitted request). Do not reverse a
+      // charge that belongs to it.
+      const sameJob = await findByJobId(args.uid, jobId);
+      if (sameJob) return loadJobView(args.uid, jobId);
+      await reverseCharge(
+        args.uid,
+        jobId,
+        requiredCredits,
+        "Duplicate generation request was not charged",
+      ).catch((reversalError) =>
+        console.error("credit reversal failed", reversalError)
+      );
       const duplicate = await findByClientRequest(args.uid, clientRequestId);
       if (duplicate) return loadJobView(args.uid, asString(duplicate.id));
       throw new AppError(
@@ -277,6 +320,14 @@ export async function startGeneration(args: {
         409,
       );
     }
+    await reverseCharge(
+      args.uid,
+      jobId,
+      requiredCredits,
+      "Generation job creation failed",
+    ).catch((reversalError) =>
+      console.error("credit reversal failed", reversalError)
+    );
     throw new AppError(
       "unknown",
       "The generation job could not be created.",
@@ -350,6 +401,10 @@ export async function startEdit(args: {
       })
     : null;
 
+  const costs = await creditCosts();
+  const requiredCredits = costs.edit;
+  await chargeJob(args.uid, jobId, requiredCredits, "edit");
+
   const { data: job, error: jobError } = await db
     .from("generation_jobs")
     .insert({
@@ -376,6 +431,18 @@ export async function startEdit(args: {
 
   if (jobError) {
     if (jobError.code === "23505") {
+      const sameJob = await findByJobId(args.uid, jobId);
+      if (sameJob) return loadJobView(args.uid, jobId);
+    }
+    await reverseCharge(
+      args.uid,
+      jobId,
+      requiredCredits,
+      "Edit job creation failed",
+    ).catch((reversalError) =>
+      console.error("credit reversal failed", reversalError)
+    );
+    if (jobError.code === "23505") {
       const duplicate = await findByClientRequest(args.uid, clientRequestId);
       if (duplicate) return loadJobView(args.uid, asString(duplicate.id));
     }
@@ -398,6 +465,14 @@ export async function startEdit(args: {
   });
   if (outputError) {
     await db.from("generation_jobs").delete().eq("id", jobId);
+    await reverseCharge(
+      args.uid,
+      jobId,
+      requiredCredits,
+      "Edit variation could not be created",
+    ).catch((reversalError) =>
+      console.error("credit reversal failed", reversalError)
+    );
     throw new AppError("unknown", "The edit job could not be created.", 500, true);
   }
 
@@ -497,6 +572,33 @@ async function runGenerationJob(jobId: string): Promise<void> {
         provider: "siliconflow",
         model: config.imageModel,
       }));
+
+      // A cancellation may have arrived while the plan was being orchestrated.
+      // Re-check before creating variation rows so a cancelled job never
+      // produces deliverables that were not paid for.
+      const { data: latestJob } = await db
+        .from("generation_jobs")
+        .select("status, cancel_requested")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (
+        !latestJob ||
+        latestJob.cancel_requested === true ||
+        asString(latestJob.status) === "cancelled"
+      ) {
+        await db
+          .from("generation_jobs")
+          .update({
+            status: "cancelled",
+            error_code: "cancelled",
+            error_message: "Generation was cancelled.",
+            finished_at: nowIso(),
+            updated_at: nowIso(),
+          })
+          .eq("id", jobId);
+        return;
+      }
+
       const { error } = await db
         .from("generation_outputs")
         .upsert(rows, { onConflict: "id", ignoreDuplicates: true });
@@ -536,6 +638,25 @@ async function runGenerationJob(jobId: string): Promise<void> {
       })
       .eq("id", jobId)
       .in("status", ACTIVE_STATUSES);
+
+    try {
+      const { count: outputCount } = await db
+        .from("generation_outputs")
+        .select("id", { count: "exact", head: true })
+        .eq("job_id", jobId);
+      if (!outputCount) {
+        const costs = await creditCosts();
+        await refundUnstartedJob(
+          uid,
+          jobId,
+          Number(job.billing_attempt ?? 0),
+          requestedCount * costs.generation,
+          "Generation failed before any variation started",
+        );
+      }
+    } catch (refundError) {
+      console.error("planning refund failed", refundError);
+    }
     return;
   }
 
@@ -904,6 +1025,41 @@ async function finalizeJob(jobId: string): Promise<void> {
       .eq("id", asString(job.project_id))
       .eq("firebase_uid", asString(job.firebase_uid));
   }
+
+  try {
+    const costs = await creditCosts();
+    const credits = asString(job.job_type) === "edit"
+      ? costs.edit
+      : costs.generation;
+    const uid = asString(job.firebase_uid);
+    const attempt = Number(job.billing_attempt ?? 0);
+    const { count: totalOutputs } = await db
+      .from("generation_outputs")
+      .select("id", { count: "exact", head: true })
+      .eq("job_id", jobId);
+    if (!totalOutputs) {
+      // Nothing was ever produced. The whole request is refunded once per
+      // billing attempt; repeating the refund is idempotent.
+      await refundUnstartedJob(
+        uid,
+        jobId,
+        attempt,
+        asString(job.job_type) === "edit"
+          ? credits
+          : Number(job.requested_count ?? 1) * credits,
+        "Credits refunded because no variation was started",
+      );
+    } else {
+      await refundFailedOutputs(
+        uid,
+        jobId,
+        credits,
+        "Credits refunded for variations that failed or were cancelled",
+      );
+    }
+  } catch (refundError) {
+    console.error("generation refund failed", refundError);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -1231,22 +1387,122 @@ export async function retryJob(
     return loadJobView(uid, jobId);
   }
   const db = serviceClient();
-  let query = db
+  const costs = await creditCosts();
+  const perOutput = asString(job.job_type) === "edit"
+    ? costs.edit
+    : costs.generation;
+
+  let readQuery = db
     .from("generation_outputs")
-    .update({
-      status: "queued",
-      error_code: null,
-      error_message: null,
-      started_at: null,
-      finished_at: null,
-      updated_at: nowIso(),
-    })
+    .select("id, status, attempt_count")
     .eq("job_id", jobId)
     .eq("firebase_uid", uid);
-  query = outputId
-    ? query.eq("id", requireId(outputId, "output"))
-    : query.in("status", ["failed", "cancelled"]);
-  await query;
+  readQuery = outputId
+    ? readQuery.eq("id", requireId(outputId, "output"))
+    : readQuery.in("status", ["failed", "cancelled"]);
+  const { data: retryData, error: retryError } = await readQuery;
+  if (retryError) {
+    throw new AppError("unknown", "The retry could not be prepared.", 500, true);
+  }
+  const retryRows = (retryData ?? []) as Row[];
+  const { count: totalOutputs } = await db
+    .from("generation_outputs")
+    .select("id", { count: "exact", head: true })
+    .eq("job_id", jobId);
+
+  const retryPlan: Array<{ id: string; attempt: number }> = retryRows.map(
+    (row) => ({
+      id: asString(row.id),
+      attempt: Number(row.attempt_count ?? 0) + 1,
+    }),
+  );
+  // A job that failed before any variation existed had its full charge
+  // refunded. Retrying it therefore charges the whole request again.
+  const jobOnlyRetry = retryPlan.length === 0 && !totalOutputs;
+  const jobAttempt = Number(job.billing_attempt ?? 0) + 1;
+  const jobRetryCredits = jobOnlyRetry
+    ? Number(job.requested_count ?? 1) * perOutput
+    : 0;
+  const totalCredits = retryPlan.length * perOutput + jobRetryCredits;
+
+  // Preflight the balance so a retry either starts fully paid or not at all.
+  if (totalCredits > 0) {
+    const balance = await creditBalance(uid);
+    if (balance < totalCredits) throw insufficientCredits();
+  }
+
+  const charged: Array<
+    { kind: "output"; id: string; attempt: number } | {
+      kind: "job";
+      attempt: number;
+    }
+  > = [];
+  try {
+    for (const item of retryPlan) {
+      await chargeOutputRetry(
+        uid,
+        jobId,
+        item.id,
+        item.attempt,
+        perOutput,
+      );
+      charged.push({ kind: "output", id: item.id, attempt: item.attempt });
+    }
+    if (jobOnlyRetry) {
+      await chargeJobRetry(uid, jobId, jobAttempt, jobRetryCredits);
+      charged.push({ kind: "job", attempt: jobAttempt });
+      await db
+        .from("generation_jobs")
+        .update({ billing_attempt: jobAttempt })
+        .eq("id", jobId)
+        .eq("firebase_uid", uid);
+    }
+  } catch (chargeError) {
+    for (const item of charged.reverse()) {
+      if (item.kind === "output") {
+        await reverseOutputRetry(
+          uid,
+          jobId,
+          item.id,
+          item.attempt,
+          perOutput,
+          "Retry could not be started",
+        ).catch((rollbackError) =>
+          console.error("retry rollback failed", rollbackError)
+        );
+      } else {
+        await reverseJobRetry(
+          uid,
+          jobId,
+          item.attempt,
+          jobRetryCredits,
+          "Retry could not be started",
+        ).catch((rollbackError) =>
+          console.error("retry rollback failed", rollbackError)
+        );
+      }
+    }
+    throw chargeError instanceof AppError
+      ? chargeError
+      : new AppError("unknown", "The retry could not be started.", 500, true);
+  }
+
+  for (const item of retryPlan) {
+    await db
+      .from("generation_outputs")
+      .update({
+        status: "queued",
+        error_code: null,
+        error_message: null,
+        started_at: null,
+        finished_at: null,
+        attempt_count: item.attempt,
+        updated_at: nowIso(),
+      })
+      .eq("id", item.id)
+      .eq("job_id", jobId)
+      .eq("firebase_uid", uid);
+  }
 
   await db
     .from("generation_jobs")
@@ -1316,6 +1572,37 @@ export async function cancelJob(uid: string, jobId: string): Promise<Row> {
       })
       .eq("id", jobId)
       .eq("firebase_uid", uid);
+  }
+
+  try {
+    const costs = await creditCosts();
+    const credits = asString(job.job_type) === "edit"
+      ? costs.edit
+      : costs.generation;
+    const { count: totalOutputs } = await db
+      .from("generation_outputs")
+      .select("id", { count: "exact", head: true })
+      .eq("job_id", jobId);
+    if (!totalOutputs) {
+      await refundUnstartedJob(
+        uid,
+        jobId,
+        Number(job.billing_attempt ?? 0),
+        asString(job.job_type) === "edit"
+          ? credits
+          : Number(job.requested_count ?? 1) * credits,
+        "Credits refunded for a cancelled request",
+      );
+    } else {
+      await refundFailedOutputs(
+        uid,
+        jobId,
+        credits,
+        "Credits refunded for cancelled variations",
+      );
+    }
+  } catch (refundError) {
+    console.error("cancellation refund failed", refundError);
   }
   return loadJobView(uid, jobId);
 }

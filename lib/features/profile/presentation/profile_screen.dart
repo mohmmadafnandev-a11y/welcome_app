@@ -8,6 +8,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/buttons/sc_secondary_button.dart';
 import '../../auth/application/auth_flow.dart';
 import '../../auth/presentation/widgets/sign_out_dialog.dart';
+import '../../billing/application/billing_providers.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -39,6 +40,10 @@ class ProfileScreen extends ConsumerWidget {
     final user = flow.user;
     final colors = context.scColors;
     final theme = Theme.of(context);
+    final billing = ref.watch(billingSummaryProvider).value;
+    final creditLabel = billing == null
+        ? 'View plan and credits'
+        : '${billing.plan.displayName} · ${billing.account.balance} credits';
 
     final name = profile?.fullName.isNotEmpty == true
         ? profile!.fullName
@@ -155,6 +160,60 @@ class ProfileScreen extends ConsumerWidget {
                   'Shortcuts',
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: AppRadii.allMd,
+                    border: Border.all(
+                      color: colors.outlineVariant.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () => context.push('/billing'),
+                      borderRadius: AppRadii.allMd,
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.workspace_premium_outlined,
+                              size: 20,
+                              color: colors.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Plan & credits',
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    creditLabel,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),

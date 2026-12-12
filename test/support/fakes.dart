@@ -8,6 +8,10 @@ import 'package:riverpod/misc.dart' show Override;
 import 'package:stillcraft/app/stillcraft_app.dart';
 import 'package:stillcraft/core/config/app_environment.dart';
 import 'package:stillcraft/core/config/failures.dart';
+import 'package:stillcraft/features/billing/application/billing_providers.dart';
+import 'package:stillcraft/features/billing/data/billing_failures.dart';
+import 'package:stillcraft/features/billing/data/billing_repository.dart';
+import 'package:stillcraft/features/billing/domain/billing_models.dart';
 import 'package:stillcraft/features/generation/application/generation_providers.dart';
 import 'package:stillcraft/features/generation/application/image_export_service.dart';
 import 'package:stillcraft/features/generation/data/generation_failures.dart';
@@ -1226,6 +1230,311 @@ class FakeGenerationRepository implements GenerationRepository {
   }
 }
 
+BillingPlan testBillingPlan({
+  String id = 'free',
+  String displayName = 'Free',
+  String description = 'Start creating with welcome credits.',
+  int? creditAllowance,
+  int welcomeCredits = 20,
+  String billingInterval = 'none',
+  List<String> features = const ['Welcome credits included'],
+  bool isActive = true,
+  int sortOrder = 0,
+  int? priceCents,
+  String? currency,
+}) {
+  return BillingPlan(
+    id: id,
+    displayName: displayName,
+    description: description,
+    creditAllowance: creditAllowance,
+    welcomeCredits: welcomeCredits,
+    billingInterval: billingInterval,
+    features: features,
+    entitlements: const {},
+    isActive: isActive,
+    sortOrder: sortOrder,
+    priceCents: priceCents,
+    currency: currency,
+  );
+}
+
+List<BillingPlan> testPlans() => [
+  testBillingPlan(),
+  testBillingPlan(
+    id: 'starter',
+    displayName: 'Starter',
+    description: 'A higher allowance for regular creators.',
+    billingInterval: 'monthly',
+    welcomeCredits: 0,
+    features: const ['Higher monthly allowance (to be announced)'],
+    sortOrder: 10,
+  ),
+  testBillingPlan(
+    id: 'pro',
+    displayName: 'Pro',
+    description: 'Advanced entitlements for high-volume creators.',
+    billingInterval: 'monthly',
+    welcomeCredits: 0,
+    features: const ['Highest monthly allowance (to be announced)'],
+    sortOrder: 20,
+  ),
+];
+
+CreditAccount testCreditAccount({
+  String uid = 'firebase-uid-1',
+  String planId = 'free',
+  int balance = 20,
+  DateTime? planStartedAt,
+  DateTime? planRenewsAt,
+  DateTime? welcomeGrantedAt,
+}) {
+  return CreditAccount(
+    uid: uid,
+    planId: planId,
+    balance: balance,
+    planStartedAt: planStartedAt ?? DateTime(2026, 12, 1),
+    planRenewsAt: planRenewsAt,
+    welcomeGrantedAt: welcomeGrantedAt ?? DateTime(2026, 12, 1),
+    updatedAt: DateTime(2026, 12, 1),
+  );
+}
+
+BillingSummary testBillingSummary({
+  CreditAccount? account,
+  BillingPlan? plan,
+  CreditUsage? usage,
+  int generationCreditCost = 5,
+  int editCreditCost = 5,
+  bool demoMode = true,
+  int? creditExpiryDays,
+}) {
+  final resolvedAccount = account ?? testCreditAccount();
+  return BillingSummary(
+    account: resolvedAccount,
+    plan: plan ?? testBillingPlan(id: resolvedAccount.planId),
+    usage:
+        usage ??
+        const CreditUsage(
+          chargedCredits: 0,
+          refundedCredits: 0,
+          generations: 0,
+        ),
+    generationCreditCost: generationCreditCost,
+    editCreditCost: editCreditCost,
+    demoMode: demoMode,
+    creditExpiryDays: creditExpiryDays,
+  );
+}
+
+CreditTransaction testCreditTransaction({
+  String id = 'transaction-1',
+  String kind = 'welcome',
+  int amount = 20,
+  int balanceAfter = 20,
+  String description = 'Welcome credits for the Free plan',
+  String? referenceType,
+  String? referenceId,
+  DateTime? createdAt,
+}) {
+  return CreditTransaction(
+    id: id,
+    kind: kind,
+    amount: amount,
+    balanceAfter: balanceAfter,
+    description: description,
+    referenceType: referenceType,
+    referenceId: referenceId,
+    expiresAt: null,
+    createdAt: createdAt ?? DateTime(2026, 12, 1, 9),
+  );
+}
+
+CreditPack testCreditPack({
+  String id = 'pack-small',
+  String displayName = 'Small pack',
+  String description = 'A few extra generations.',
+  int credits = 20,
+  int? priceCents,
+  String? currency,
+  bool isAvailable = false,
+}) {
+  return CreditPack(
+    id: id,
+    displayName: displayName,
+    description: description,
+    credits: credits,
+    priceCents: priceCents,
+    currency: currency,
+    isAvailable: isAvailable,
+  );
+}
+
+/// In-memory billing repository. It mirrors server ownership and never lets a
+/// widget write a balance directly.
+class FakeBillingRepository implements BillingRepository {
+  FakeBillingRepository({
+    BillingSummary? summary,
+    List<BillingPlan>? plans,
+    List<CreditTransaction>? transactions,
+    List<CreditPack>? packs,
+    this.sessionUid = 'firebase-uid-1',
+    bool demoMode = true,
+  }) : summary = summary ?? testBillingSummary(demoMode: demoMode),
+       plans = plans ?? testPlans(),
+       transactions =
+           transactions ??
+           [
+             testCreditTransaction(
+               id: 'transaction-welcome',
+               kind: 'welcome',
+               amount: 20,
+               balanceAfter: 20,
+             ),
+           ],
+       packs = packs ?? [testCreditPack()];
+
+  final String sessionUid;
+  BillingSummary summary;
+  List<BillingPlan> plans;
+  List<CreditTransaction> transactions;
+  List<CreditPack> packs;
+
+  int summaryCalls = 0;
+  int planCalls = 0;
+  int upgradeCalls = 0;
+  int historyCalls = 0;
+  int packCalls = 0;
+
+  final List<String> upgradedPlanIds = [];
+  Completer<void>? upgradeGate;
+
+  BillingFailure? failNextSummary;
+  BillingFailure? failNextPlans;
+  BillingFailure? failNextUpgrade;
+  BillingFailure? failNextHistory;
+  BillingFailure? failNextPacks;
+
+  bool get demoMode => summary.demoMode;
+
+  void _throw(BillingFailure? failure) {
+    if (failure != null) throw failure;
+  }
+
+  @override
+  Future<BillingSummary> fetchSummary() async {
+    summaryCalls++;
+    final failure = failNextSummary;
+    failNextSummary = null;
+    _throw(failure);
+    return summary;
+  }
+
+  @override
+  Future<PlanCatalogue> fetchPlans() async {
+    planCalls++;
+    final failure = failNextPlans;
+    failNextPlans = null;
+    _throw(failure);
+    return PlanCatalogue(
+      currentPlanId: summary.account.planId,
+      balance: summary.account.balance,
+      plans: List<BillingPlan>.of(plans),
+      generationCreditCost: summary.generationCreditCost,
+      editCreditCost: summary.editCreditCost,
+      demoMode: summary.demoMode,
+    );
+  }
+
+  @override
+  Future<BillingSummary> upgradeDemo(String planId) async {
+    upgradeCalls++;
+    upgradedPlanIds.add(planId);
+    final gate = upgradeGate;
+    if (gate != null) await gate.future;
+    final failure = failNextUpgrade;
+    failNextUpgrade = null;
+    _throw(failure);
+    if (!summary.demoMode) {
+      throw const BillingFailure(
+        BillingFailureCode.demoDisabled,
+        'Plan changes are disabled on this server.',
+      );
+    }
+    final plan = plans
+        .where((item) => item.id == planId)
+        .cast<BillingPlan?>()
+        .firstWhere((item) => true, orElse: () => null);
+    if (plan == null) {
+      throw const BillingFailure(
+        BillingFailureCode.notFound,
+        'That plan is not available.',
+      );
+    }
+    final granted = plan.creditAllowance ?? 0;
+    final balance = summary.account.balance + granted;
+    if (granted > 0) {
+      transactions = [
+        testCreditTransaction(
+          id: 'transaction-${plan.id}-allocation',
+          kind: 'plan_allocation',
+          amount: granted,
+          balanceAfter: balance,
+          description: 'Demo activation of ${plan.displayName}',
+          createdAt: DateTime(2026, 12, 10, 12),
+        ),
+        ...transactions,
+      ];
+    }
+    summary = BillingSummary(
+      account: CreditAccount(
+        uid: summary.account.uid,
+        planId: plan.id,
+        balance: balance,
+        planStartedAt: DateTime(2026, 12, 10, 12),
+        planRenewsAt: plan.billingInterval == 'monthly'
+            ? DateTime(2027, 1, 10, 12)
+            : null,
+        welcomeGrantedAt: summary.account.welcomeGrantedAt,
+        updatedAt: DateTime(2026, 12, 10, 12),
+      ),
+      plan: plan,
+      usage: summary.usage,
+      generationCreditCost: summary.generationCreditCost,
+      editCreditCost: summary.editCreditCost,
+      demoMode: summary.demoMode,
+      creditExpiryDays: summary.creditExpiryDays,
+    );
+    return summary;
+  }
+
+  @override
+  Future<List<CreditTransaction>> fetchHistory({
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    historyCalls++;
+    final failure = failNextHistory;
+    failNextHistory = null;
+    _throw(failure);
+    final sorted = List<CreditTransaction>.of(transactions)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return sorted.skip(offset).take(limit).toList(growable: false);
+  }
+
+  @override
+  Future<CreditPackCatalogue> fetchPacks() async {
+    packCalls++;
+    final failure = failNextPacks;
+    failNextPacks = null;
+    _throw(failure);
+    return CreditPackCatalogue(
+      packs: List<CreditPack>.of(packs),
+      purchasesAvailable: false,
+    );
+  }
+}
+
 class FakeImageExportService implements ImageExportService {
   FakeImageExportService({Uint8List? bytes}) : bytes = bytes ?? _tinyPng;
 
@@ -1361,6 +1670,7 @@ List<Override> testOverrides({
   FakeProjectRepository? projects,
   FakeImagePickerService? picker,
   FakeGenerationRepository? generation,
+  FakeBillingRepository? billing,
   FakeImageExportService? export,
   String Function()? nextId,
   AppEnvironment? environment,
@@ -1378,6 +1688,9 @@ List<Override> testOverrides({
     ),
     generationRepositoryProvider.overrideWithValue(
       generation ?? FakeGenerationRepository(),
+    ),
+    billingRepositoryProvider.overrideWithValue(
+      billing ?? FakeBillingRepository(),
     ),
     imageExportServiceProvider.overrideWithValue(
       export ?? FakeImageExportService(),
@@ -1398,6 +1711,7 @@ Widget buildTestApp({
   FakeProjectRepository? projects,
   FakeImagePickerService? picker,
   FakeGenerationRepository? generation,
+  FakeBillingRepository? billing,
   FakeImageExportService? export,
   String Function()? nextId,
   AppEnvironment? environment,
@@ -1410,6 +1724,7 @@ Widget buildTestApp({
       projects: projects,
       picker: picker,
       generation: generation,
+      billing: billing,
       export: export,
       nextId: nextId,
       environment: environment,

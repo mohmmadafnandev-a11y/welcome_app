@@ -8,6 +8,7 @@ enum GenerationFailureCode {
   network,
   validation,
   capabilityUnavailable,
+  insufficientCredits,
   rateLimited,
   timeout,
   providerUnavailable,
@@ -69,6 +70,13 @@ class GenerationFailure implements Exception {
               ? 'This model does not support the requested edit.'
               : message,
         );
+      case 'insufficient_credits':
+        return GenerationFailure(
+          GenerationFailureCode.insufficientCredits,
+          message.isEmpty
+              ? 'You do not have enough credits. View plans or buy credits.'
+              : message,
+        );
       case 'rate_limited':
         return GenerationFailure(
           GenerationFailureCode.rateLimited,
@@ -125,6 +133,12 @@ class GenerationFailure implements Exception {
       return const GenerationFailure(
         GenerationFailureCode.notFound,
         'This generation item no longer exists.',
+      );
+    }
+    if (error.status == 402) {
+      return const GenerationFailure(
+        GenerationFailureCode.insufficientCredits,
+        'You do not have enough credits. View plans or buy credits.',
       );
     }
     if (error.status == 429) {

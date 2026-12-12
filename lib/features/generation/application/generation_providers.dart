@@ -8,6 +8,7 @@ import '../../projects/domain/project.dart';
 import '../../projects/domain/project_image.dart';
 import '../../projects/domain/project_preferences.dart';
 import '../../../services/auth/auth_providers.dart';
+import '../../billing/application/billing_providers.dart';
 import '../data/generation_failures.dart';
 import '../data/generation_repository.dart';
 import '../domain/generation_job.dart';
@@ -179,6 +180,8 @@ void _refreshProjectData(Ref ref, String projectId) {
   ref.invalidate(galleryImagesProvider(ProjectImageKind.uploaded));
   ref.invalidate(recentJobsProvider);
   ref.invalidate(projectJobsProvider(projectId));
+  ref.invalidate(billingSummaryProvider);
+  ref.invalidate(creditHistoryProvider);
 }
 
 class GenerationActions {
@@ -335,6 +338,8 @@ class GenerationActions {
     _ref.invalidate(galleryImagesProvider(ProjectImageKind.generated));
     _ref.invalidate(recentJobsProvider);
     _ref.invalidate(projectJobsProvider(projectId));
+    _ref.invalidate(billingSummaryProvider);
+    _ref.invalidate(creditHistoryProvider);
   }
 }
 

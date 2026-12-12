@@ -11,6 +11,11 @@ import '../../features/auth/presentation/setup_required_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/presentation/terms_screen.dart';
 import '../../features/auth/presentation/verify_email_screen.dart';
+import '../../features/billing/presentation/billing_overview_screen.dart';
+import '../../features/billing/presentation/credit_history_screen.dart';
+import '../../features/billing/presentation/plan_details_screen.dart';
+import '../../features/billing/presentation/plans_screen.dart';
+import '../../features/billing/presentation/purchase_credits_screen.dart';
 import '../../features/gallery/presentation/gallery_screen.dart';
 import '../../features/generation/presentation/edit_result_screen.dart';
 import '../../features/generation/presentation/generated_image_screen.dart';
@@ -170,6 +175,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.appearance,
         builder: (context, state) => const AppearanceScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.billing,
+        builder: (context, state) => const BillingOverviewScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.billingPlans,
+        builder: (context, state) => const PlansScreen(),
+      ),
+      GoRoute(
+        path: '/billing/plans/:planId',
+        builder: (context, state) =>
+            PlanDetailsScreen(planId: state.pathParameters['planId']!),
+      ),
+      GoRoute(
+        path: AppRoutes.billingCredits,
+        builder: (context, state) => const PurchaseCreditsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.billingHistory,
+        builder: (context, state) => const CreditHistoryScreen(),
       ),
       GoRoute(
         path: AppRoutes.projectsNew,
