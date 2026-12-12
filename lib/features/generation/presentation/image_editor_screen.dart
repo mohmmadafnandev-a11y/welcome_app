@@ -11,10 +11,12 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/buttons/sc_icon_button.dart';
 import '../../../core/widgets/buttons/sc_primary_button.dart';
 import '../../../core/widgets/buttons/sc_secondary_button.dart';
+import '../../../core/widgets/inputs/sc_multiline_field.dart';
 import '../../../core/widgets/layout/sc_top_bar.dart';
 import '../../../core/widgets/selection/sc_segmented_control.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_indicator.dart';
 import '../../projects/application/project_providers.dart';
 import '../../projects/data/project_failures.dart';
 import '../../projects/domain/project_image.dart';
@@ -36,7 +38,7 @@ class ImageEditorScreen extends ConsumerWidget {
     final image = ref.watch(projectImageProvider(imageId));
     return image.when(
       loading: () => const Scaffold(
-        body: SafeArea(child: Center(child: CircularProgressIndicator())),
+        body: SafeArea(child: ScLoadingView(label: 'Preparing editor')),
       ),
       error: (error, stackTrace) => Scaffold(
         body: SafeArea(
@@ -338,7 +340,7 @@ class _EditorBodyState extends ConsumerState<_EditorBody> {
             const ScTopBar(title: 'Edit thumbnail'),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const ScLoadingView(label: 'Loading image')
                   : _loadError != null
                   ? ScErrorState(
                       title: 'Image could not load',
@@ -363,6 +365,7 @@ class _EditorBodyState extends ConsumerState<_EditorBody> {
     final colors = context.scColors;
     final theme = Theme.of(context);
     return SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       child: Center(
         child: ConstrainedBox(
@@ -399,6 +402,7 @@ class _EditorBodyState extends ConsumerState<_EditorBody> {
                     child: ScSegmentedControl(
                       segments: const ['Draw', 'Move'],
                       selectedIndex: _moveTool ? 1 : 0,
+                      enabled: !_busy,
                       onChanged: (index) =>
                           setState(() => _moveTool = index == 1),
                     ),
@@ -447,17 +451,14 @@ class _EditorBodyState extends ConsumerState<_EditorBody> {
                 ],
               ),
               const SizedBox(height: AppSpacing.md),
-              TextField(
+              ScMultilineField(
                 controller: _instruction,
-                maxLines: 3,
                 maxLength: 500,
-                textInputAction: TextInputAction.newline,
-                decoration: const InputDecoration(
-                  labelText: 'What should change?',
-                  hintText: 'Replace the background with a stormy harbour, keep the face and jacket unchanged.',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
+                minLines: 3,
+                maxLines: 6,
+                enabled: !_busy,
+                label: 'What should change?',
+                hintText: 'Replace the background with a stormy harbour, keep the face and jacket unchanged.',
               ),
               const SizedBox(height: AppSpacing.sm),
               _ReplacementPicker(
@@ -482,7 +483,8 @@ class _EditorBodyState extends ConsumerState<_EditorBody> {
               ScPrimaryButton(
                 label: _busy ? 'Starting edit…' : 'Apply edit',
                 icon: Icons.auto_fix_high,
-                onPressed: _busy ? null : _submit,
+                loading: _busy,
+                onPressed: _submit,
               ),
               const SizedBox(height: 8),
               Text(

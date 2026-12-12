@@ -39,9 +39,7 @@ class ScSliverPage extends StatelessWidget {
 
           final scrollView = CustomScrollView(
             controller: controller,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(

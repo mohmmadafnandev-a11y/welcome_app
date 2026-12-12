@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/motion/sc_content_switcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/buttons/sc_primary_button.dart';
+import '../../../core/widgets/feedback/sc_toast.dart';
 import '../../../core/widgets/layout/sc_page.dart';
 import '../../../core/widgets/layout/sc_top_bar.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_skeleton.dart';
 import '../application/billing_providers.dart';
 import '../data/billing_failures.dart';
 import '../domain/billing_models.dart';
@@ -37,33 +40,41 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
         children: [
           const ScTopBar(title: 'Plan details'),
           const SizedBox(height: 12),
-          catalogue.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, stackTrace) => ScErrorState(
-              title: 'Plan could not load',
-              message: billingErrorMessage(error),
-              onRetry: () => ref.invalidate(planCatalogueProvider),
-            ),
-            data: (value) {
-              BillingPlan? plan;
-              for (final item in value.plans) {
-                if (item.id == widget.planId) {
-                  plan = item;
-                  break;
+          ScContentSwitcher(
+            child: catalogue.when(
+              loading: () => const Padding(
+                key: ValueKey('plan-loading'),
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: ScLoadingSkeleton(rows: 3, rowHeight: 96),
+              ),
+              error: (error, stackTrace) => ScErrorState(
+                key: const ValueKey('plan-error'),
+                title: 'Plan could not load',
+                message: billingErrorMessage(error),
+                onRetry: () => ref.invalidate(planCatalogueProvider),
+              ),
+              data: (value) {
+                BillingPlan? plan;
+                for (final item in value.plans) {
+                  if (item.id == widget.planId) {
+                    plan = item;
+                    break;
+                  }
                 }
-              }
-              if (plan == null) {
-                return const ScEmptyState(
-                  icon: Icons.workspace_premium_outlined,
-                  title: 'Plan unavailable',
-                  message: 'This plan is no longer offered.',
+                if (plan == null) {
+                  return const ScEmptyState(
+                    key: ValueKey('plan-empty'),
+                    icon: Icons.workspace_premium_outlined,
+                    title: 'Plan unavailable',
+                    message: 'This plan is no longer offered.',
+                  );
+                }
+                return KeyedSubtree(
+                  key: const ValueKey('plan-content'),
+                  child: _body(context, value, plan),
                 );
-              }
-              return _body(context, value, plan);
-            },
+              },
+            ),
           ),
         ],
       ),
@@ -184,6 +195,7 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
                 : (catalogue.demoMode
                       ? 'Activate demo plan'
                       : 'Plan changes unavailable'),
+            loading: _busy,
             onPressed: canActivate ? () => _activate(plan, catalogue) : null,
           ),
         if (!catalogue.demoMode) ...[
@@ -220,15 +232,10 @@ class _PlanDetailsScreenState extends ConsumerState<PlanDetailsScreen> {
     try {
       await ref.read(billingActionsProvider).upgradeDemo(plan.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Demo plan activated. No payment was processed.'),
-        ),
-      );
+      showScToast(context, 'Demo plan activated. No payment was processed.');
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(billingErrorMessage(error))));
+      showScToast(context, billingErrorMessage(error), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -166,13 +166,15 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
         const SizedBox(height: AppSpacing.lg),
         ScPrimaryButton(
           label: "I've verified my email",
-          onPressed: _checking ? null : _checkVerified,
+          loading: _checking,
+          onPressed: _checkVerified,
         ),
         const SizedBox(height: AppSpacing.sm),
         ScSecondaryButton(
           label: _cooldown > 0
               ? 'Resend available in ${_cooldown}s'
               : 'Resend verification email',
+          loading: _resending,
           onPressed: (_resending || _cooldown > 0) ? null : _resend,
         ),
       ],

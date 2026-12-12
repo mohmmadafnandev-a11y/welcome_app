@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../motion/sc_motion.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../../features/projects/application/project_providers.dart';
 
 /// Decodes remote images at a bounded resolution and shows a quiet placeholder
 /// while loading or when the signed URL can no longer be fetched.
+///
+/// The bitmap fades in once decoded and [gaplessPlayback] prevents a flash
+/// when a signed URL is refreshed in place.
 class ScRemoteImage extends StatelessWidget {
   const ScRemoteImage({
     super.key,
@@ -14,27 +18,46 @@ class ScRemoteImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.cacheWidth = 640,
     this.iconSize = 24,
+    this.semanticLabel,
   });
 
   final String url;
   final BoxFit fit;
   final int cacheWidth;
   final double iconSize;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.scColors;
-    return Image.network(
-      url,
-      fit: fit,
-      cacheWidth: cacheWidth,
-      filterQuality: FilterQuality.medium,
-      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
-        if (wasSynchronouslyLoaded || frame != null) return child;
-        return _ImagePlaceholder(colors: colors, iconSize: iconSize);
-      },
-      errorBuilder: (context, error, stackTrace) =>
-          _ImagePlaceholder(colors: colors, iconSize: iconSize),
+    final fade = ScMotion.resolve(context, const Duration(milliseconds: 200));
+
+    return RepaintBoundary(
+      child: Image.network(
+        url,
+        fit: fit,
+        cacheWidth: cacheWidth,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        semanticLabel: semanticLabel,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded) return child;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              _ImagePlaceholder(colors: colors, iconSize: iconSize),
+              AnimatedOpacity(
+                opacity: frame == null ? 0 : 1,
+                duration: fade,
+                curve: ScMotion.enter,
+                child: child,
+              ),
+            ],
+          );
+        },
+        errorBuilder: (context, error, stackTrace) =>
+            _ImagePlaceholder(colors: colors, iconSize: iconSize),
+      ),
     );
   }
 }
@@ -48,12 +71,14 @@ class ScStorageImage extends ConsumerWidget {
     this.fit = BoxFit.cover,
     this.cacheWidth = 480,
     this.iconSize = 24,
+    this.semanticLabel,
   });
 
   final String storagePath;
   final BoxFit fit;
   final int cacheWidth;
   final double iconSize;
+  final String? semanticLabel;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,6 +90,7 @@ class ScStorageImage extends ConsumerWidget {
         fit: fit,
         cacheWidth: cacheWidth,
         iconSize: iconSize,
+        semanticLabel: semanticLabel,
       ),
       loading: () =>
           _ImagePlaceholder(colors: colors, iconSize: iconSize, loading: true),

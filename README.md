@@ -4,12 +4,12 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 6 — production backend integration.
-Firebase Authentication and Supabase database/Storage/functions are wired
-through real repositories and server-verified identity. Live operation requires
-your Firebase and Supabase projects, credentials and dashboard configuration;
-nothing in this repository pretends those are already connected. Follow
-`docs/part6/README.md`.
+Part 7 — premium UI/UX polish, motion and production readiness.
+Every screen now shares one motion system, scroll behaviour, press feedback,
+loading/empty/error treatment, form keyboard flow and feedback style. The look
+and architecture are unchanged; see `docs/part7/polish.md`. Live Firebase and
+Supabase operation still requires your projects, credentials and dashboard
+configuration as described in `docs/part6/README.md`.
 
 Implemented: Firebase email/password auth with verification, Google sign-in,
 session restore and remember-me, terms gate, Supabase profile storage with RLS,
@@ -43,6 +43,14 @@ sign-in/verification; optional secret-backed CI defines and release APK; and
 operator documentation for Firebase, Supabase, database, Storage, Edge
 Functions, GitHub secrets, testing and go/no-go verification.
 
+Part 7 adds: a shared motion system (page transitions, tab fades, reduce-motion
+support), one app-wide scroll behaviour, press feedback on cards and controls,
+button loading states, layout-matched skeletons for billing screens, compact
+empty states for reference lists and edit history, image fade-in without
+flicker, keyboard-safe sheets and forms with autofill/focus order, consistent
+success/error toasts, high-contrast glass fallback and touch-target/semantics
+fixes. No new packages and no business-rule changes.
+
 Not implemented (by design): real payments, checkout, paid subscriptions,
 credit expiry jobs, social features, account deletion and email/password
 changes. Masked inpainting is not claimed because the configured provider
@@ -74,7 +82,7 @@ session. See `docs/part2/setup.md`.
 ```
 lib/
   app/      bootstrap, router, shell, app widget
-  core/     config, theme, glass, shared widgets, layout
+  core/     config, theme, glass, motion, scroll, shared widgets, layout
   services/ Firebase auth and Supabase profile services
   features/ auth, legal, projects, home, gallery, profile, settings
 docs/part1/ architecture, screen inventory, design system, deps, limitations
@@ -86,6 +94,7 @@ docs/part5/ plan/credit architecture, ledger, generation billing, security,
             setup, verification, payment foundation, billing SQL
 docs/part6/ production backend audit, environment, Firebase/Supabase, database,
             Storage, functions, CI secrets, testing, verification
+docs/part7/ UI/UX audit, motion, loading/empty states, performance, verification
 scripts/    backend deploy/check, Firebase claims, RLS verification
 firebase/   blocking functions for the Supabase role claim
 supabase/   config.toml, ordered migrations, functions

@@ -26,6 +26,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _rememberStore = RememberMeStore();
+  final _nameFocus = FocusNode();
+  final _emailFocus = FocusNode();
+  final _passwordFocus = FocusNode();
+  final _confirmFocus = FocusNode();
 
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
@@ -42,6 +46,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmController.dispose();
+    _nameFocus.dispose();
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _confirmFocus.dispose();
     super.dispose();
   }
 
@@ -140,8 +148,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             controller: _nameController,
             hintText: 'Alex Mercer',
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.name],
+            focusNode: _nameFocus,
             enabled: !_busy,
             errorText: _nameError,
+            onSubmitted: (_) => _emailFocus.requestFocus(),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -152,8 +163,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             hintText: 'creator@stillcraft.studio',
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.email],
+            focusNode: _emailFocus,
             enabled: !_busy,
             errorText: _emailError,
+            onSubmitted: (_) => _passwordFocus.requestFocus(),
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -163,8 +177,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             controller: _passwordController,
             obscure: _obscurePassword,
             enabled: !_busy,
+            focusNode: _passwordFocus,
+            textInputAction: TextInputAction.next,
+            autofillHints: const [AutofillHints.newPassword],
             onToggle: () =>
                 setState(() => _obscurePassword = !_obscurePassword),
+            onSubmitted: () => _confirmFocus.requestFocus(),
           ),
         ),
         const SizedBox(height: 6),
@@ -183,6 +201,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             controller: _confirmController,
             obscure: _obscureConfirm,
             enabled: !_busy,
+            focusNode: _confirmFocus,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.newPassword],
             onToggle: () => setState(() => _obscureConfirm = !_obscureConfirm),
             onSubmitted: _submit,
           ),
@@ -198,7 +219,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         const SizedBox(height: AppSpacing.lg),
         ScPrimaryButton(
           label: 'Create account',
-          onPressed: _busy ? null : _submit,
+          loading: _busy,
+          onPressed: _submit,
         ),
         const SizedBox(height: AppSpacing.sm),
         SizedBox(

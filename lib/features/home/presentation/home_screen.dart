@@ -11,6 +11,7 @@ import '../../../core/widgets/layout/sc_sliver_page.dart';
 import '../../../core/widgets/media/sc_project_card.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_skeleton.dart';
 import '../../../core/widgets/surfaces/sc_section_header.dart';
 import '../../auth/application/auth_flow.dart';
 import '../../billing/application/billing_providers.dart';
@@ -59,7 +60,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final flow = ref.watch(authFlowProvider);
     final displayName = flow.profile?.fullName ?? flow.user?.displayName ?? '';
     final initials = flow.profile?.initials ?? flow.user?.initials ?? '?';
-    final balance = ref.watch(billingSummaryProvider).value?.account.balance;
+    final billing = ref.watch(billingSummaryProvider);
+    final balance = billing.value?.account.balance;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -97,6 +99,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onTap: () => context.push('/billing'),
                       ),
                       const SizedBox(width: 4),
+                    ] else if (billing.isLoading) ...[
+                      const ScSkeletonBlock(
+                        width: 58,
+                        height: 32,
+                        borderRadius: BorderRadius.all(Radius.circular(999)),
+                        showBorder: false,
+                      ),
+                      const SizedBox(width: 4),
                     ],
                     IconButton(
                       onPressed: () => context.push('/archive'),
@@ -115,22 +125,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: InkWell(
                         onTap: () => context.push('/profile'),
                         customBorder: const CircleBorder(),
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: colors.surfaceHigh,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.7,
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: Center(
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: colors.surfaceHigh,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: colors.outlineVariant.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
+                              ),
+                              child: Text(
+                                initials,
+                                style: theme.textTheme.titleSmall,
                               ),
                             ),
-                          ),
-                          child: Text(
-                            initials,
-                            style: theme.textTheme.titleSmall,
                           ),
                         ),
                       ),
@@ -383,26 +399,31 @@ class _CreditChip extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(999),
-          child: Container(
-            height: 32,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.toll_outlined,
-                  size: 16,
-                  color: colors.onSurfaceVariant,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Container(
+                height: 32,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.toll_outlined,
+                      size: 16,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '$balance',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  '$balance',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: colors.onSurface,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/glass/glass_sheet.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/feedback/sc_toast.dart';
 import '../../application/project_providers.dart';
 import '../../data/project_failures.dart';
 import '../../domain/project.dart';
@@ -218,21 +219,5 @@ void showProjectMessage(
   String message, {
   bool error = false,
 }) {
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  if (messenger == null) return;
-  final colors = context.scColors;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: TextStyle(color: error ? colors.onError : colors.onPrimary),
-        ),
-        backgroundColor: error ? colors.errorContainer : colors.primary,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+  showScToast(context, message, error: error);
 }

@@ -111,7 +111,8 @@ class _DuplicateProjectDialogState
           const SizedBox(height: AppSpacing.lg),
           ScPrimaryButton(
             label: _busy ? 'Duplicating…' : 'Duplicate',
-            onPressed: _busy ? null : _duplicate,
+            loading: _busy,
+            onPressed: _duplicate,
           ),
           const SizedBox(height: 10),
           ScSecondaryButton(

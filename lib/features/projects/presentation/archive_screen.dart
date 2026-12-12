@@ -30,77 +30,81 @@ class ArchiveScreen extends ConsumerWidget {
           children: [
             ScTopBar(title: 'Archive'),
             Expanded(
-              child: ScSliverPage(
-                onRefresh: () async {
-                  ref.invalidate(archivedProjectsProvider);
-                  try {
-                    await ref.read(archivedProjectsProvider.future);
-                  } catch (_) {
-                    // The error state is rendered from the provider.
-                  }
-                },
-                slivers: [
-                  SliverToBoxAdapter(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            projects.maybeWhen(
-                              data: (items) => items.isEmpty
-                                  ? 'No archived projects'
-                                  : items.length == 1
-                                  ? '1 archived project'
-                                  : '${items.length} archived projects',
-                              orElse: () => 'Archive',
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: ScSliverPage(
+                  onRefresh: () async {
+                    ref.invalidate(archivedProjectsProvider);
+                    try {
+                      await ref.read(archivedProjectsProvider.future);
+                    } catch (_) {
+                      // The error state is rendered from the provider.
+                    }
+                  },
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              projects.maybeWhen(
+                                data: (items) => items.isEmpty
+                                    ? 'No archived projects'
+                                    : items.length == 1
+                                    ? '1 archived project'
+                                    : '${items.length} archived projects',
+                                orElse: () => 'Archive',
+                              ),
+                              style: Theme.of(context).textTheme.titleMedium,
                             ),
-                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                        ),
-                        Text(
-                          'Hold a card for options',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
+                          Text(
+                            'Hold a card for options',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SliverToBoxAdapter(child: SizedBox(height: 14)),
+                    ...projects.when(
+                      loading: () => [_skeletonGrid(context)],
+                      error: (error, stackTrace) => [
+                        SliverToBoxAdapter(
+                          child: ScErrorState(
+                            title: 'Archive could not load',
+                            message: projectErrorMessage(error),
+                            onRetry: () =>
+                                ref.invalidate(archivedProjectsProvider),
+                          ),
                         ),
                       ],
-                    ),
-                  ),
-                  const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                  ...projects.when(
-                    loading: () => [_skeletonGrid(context)],
-                    error: (error, stackTrace) => [
-                      SliverToBoxAdapter(
-                        child: ScErrorState(
-                          title: 'Archive could not load',
-                          message: projectErrorMessage(error),
-                          onRetry: () =>
-                              ref.invalidate(archivedProjectsProvider),
-                        ),
-                      ),
-                    ],
-                    data: (items) {
-                      if (items.isEmpty) {
-                        return [
-                          SliverToBoxAdapter(
-                            child: ScEmptyState(
-                              icon: Icons.inventory_2_outlined,
-                              title: 'No archived projects',
-                              message:
-                                  'Projects you archive will appear here and '
-                                  'remain stored until you delete them.',
-                              action: ScSecondaryButton(
-                                label: 'Back to projects',
-                                expand: false,
-                                onPressed: () => context.go('/home'),
+                      data: (items) {
+                        if (items.isEmpty) {
+                          return [
+                            SliverToBoxAdapter(
+                              child: ScEmptyState(
+                                icon: Icons.inventory_2_outlined,
+                                title: 'No archived projects',
+                                message:
+                                    'Projects you archive will appear here and '
+                                    'remain stored until you delete them.',
+                                action: ScSecondaryButton(
+                                  label: 'Back to projects',
+                                  expand: false,
+                                  onPressed: () => context.go('/home'),
+                                ),
                               ),
                             ),
-                          ),
-                        ];
-                      }
-                      return [_projectGrid(context, ref, items)];
-                    },
-                  ),
-                ],
+                          ];
+                        }
+                        return [_projectGrid(context, ref, items)];
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

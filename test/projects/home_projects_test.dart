@@ -67,7 +67,7 @@ void main() {
 
     expect(find.text('New project'), findsOneWidget);
     expect(
-      find.textContaining('Generation is not available yet'),
+      find.textContaining('used when you generate'),
       findsOneWidget,
     );
   });

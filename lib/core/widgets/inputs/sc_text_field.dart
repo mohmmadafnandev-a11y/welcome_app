@@ -19,6 +19,7 @@ class ScTextField extends StatelessWidget {
     this.focusNode,
     this.prefixIcon,
     this.suffix,
+    this.autofillHints,
   });
 
   final TextEditingController? controller;
@@ -34,6 +35,7 @@ class ScTextField extends StatelessWidget {
   final FocusNode? focusNode;
   final IconData? prefixIcon;
   final Widget? suffix;
+  final Iterable<String>? autofillHints;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +50,7 @@ class ScTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       enabled: enabled,
       focusNode: focusNode,
+      autofillHints: autofillHints,
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
         labelText: label,

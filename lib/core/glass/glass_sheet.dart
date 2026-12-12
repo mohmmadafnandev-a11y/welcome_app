@@ -22,11 +22,12 @@ Future<T?> showScGlassSheet<T>({
     barrierColor: Colors.black.withValues(alpha: 0.45),
     builder: (sheetContext) {
       final colors = sheetContext.scColors;
+      final media = MediaQuery.of(sheetContext);
       return Padding(
         padding: EdgeInsets.only(
           left: 12,
           right: 12,
-          bottom: 12 + MediaQuery.viewPaddingOf(sheetContext).bottom,
+          bottom: 12 + media.viewPadding.bottom + media.viewInsets.bottom,
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),

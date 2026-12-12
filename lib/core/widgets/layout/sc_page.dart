@@ -38,6 +38,8 @@ class ScResponsivePage extends StatelessWidget {
               width: contentWidth,
               child: ListView(
                 controller: controller,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: EdgeInsets.fromLTRB(
                   horizontal,
                   topPadding,

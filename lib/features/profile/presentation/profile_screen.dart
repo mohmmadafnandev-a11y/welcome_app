@@ -40,10 +40,15 @@ class ProfileScreen extends ConsumerWidget {
     final user = flow.user;
     final colors = context.scColors;
     final theme = Theme.of(context);
-    final billing = ref.watch(billingSummaryProvider).value;
-    final creditLabel = billing == null
-        ? 'View plan and credits'
-        : '${billing.plan.displayName} · ${billing.account.balance} credits';
+    final billing = ref.watch(billingSummaryProvider);
+    final creditLabel = billing.value == null
+        ? (billing.isLoading
+              ? 'Loading plan and credits…'
+              : (billing.hasError
+                    ? 'Could not load plan. Open to retry.'
+                    : 'View plan and credits'))
+        : '${billing.value!.plan.displayName} · '
+              '${billing.value!.account.balance} credits';
 
     final name = profile?.fullName.isNotEmpty == true
         ? profile!.fullName

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/motion/sc_content_switcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/widgets/layout/sc_page.dart';
 import '../../../core/widgets/layout/sc_top_bar.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_skeleton.dart';
 import '../application/billing_providers.dart';
 import '../data/billing_failures.dart';
 import '../domain/billing_models.dart';
@@ -36,66 +38,76 @@ class CreditHistoryScreen extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          history.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, stackTrace) => ScErrorState(
-              title: 'History could not load',
-              message: billingErrorMessage(error),
-              onRetry: () => ref.invalidate(creditHistoryProvider),
-            ),
-            data: (items) {
-              if (items.isEmpty) {
-                return const ScEmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'No credit activity yet',
-                  message:
-                      'Welcome credits, plan allocations, generation charges '
-                      'and refunds appear here.',
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Newest first. Every entry is written by the server, not by '
-                    'this app.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      borderRadius: AppRadii.allMd,
-                      border: Border.all(
-                        color: colors.outlineVariant.withValues(alpha: 0.5),
+          ScContentSwitcher(
+            child: history.when(
+              loading: () => const Padding(
+                key: ValueKey('history-loading'),
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: ScLoadingSkeleton(rows: 5, rowHeight: 64),
+              ),
+              error: (error, stackTrace) => ScErrorState(
+                key: const ValueKey('history-error'),
+                title: 'History could not load',
+                message: billingErrorMessage(error),
+                onRetry: () => ref.invalidate(creditHistoryProvider),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const ScEmptyState(
+                    key: ValueKey('history-empty'),
+                    icon: Icons.receipt_long_outlined,
+                    title: 'No credit activity yet',
+                    message:
+                        'Welcome credits, plan allocations, generation charges '
+                        'and refunds appear here.',
+                  );
+                }
+                return Column(
+                  key: const ValueKey('history-content'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Newest first. Every entry is written by the server, not by '
+                      'this app.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Column(
-                      children: [
-                        for (var index = 0; index < items.length; index++) ...[
-                          _HistoryRow(transaction: items[index]),
-                          if (index != items.length - 1)
-                            Divider(
-                              height: 1,
-                              indent: 16,
-                              endIndent: 16,
-                              color: colors.outlineVariant.withValues(
-                                alpha: 0.4,
+                    const SizedBox(height: 12),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        borderRadius: AppRadii.allMd,
+                        border: Border.all(
+                          color: colors.outlineVariant.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (
+                            var index = 0;
+                            index < items.length;
+                            index++
+                          ) ...[
+                            _HistoryRow(transaction: items[index]),
+                            if (index != items.length - 1)
+                              Divider(
+                                height: 1,
+                                indent: 16,
+                                endIndent: 16,
+                                color: colors.outlineVariant.withValues(
+                                  alpha: 0.4,
+                                ),
                               ),
-                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),

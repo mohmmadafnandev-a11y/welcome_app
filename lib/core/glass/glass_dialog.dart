@@ -18,7 +18,7 @@ Future<T?> showScGlassDialog<T>({
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 28),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: GlassSurface(

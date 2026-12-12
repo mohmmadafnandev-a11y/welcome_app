@@ -568,220 +568,218 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
     final theme = Theme.of(context);
     final title = _isEdit ? 'Edit project' : 'New project';
 
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            ScTopBar(
-              title: title,
-              showBack: true,
-              centerTitle: true,
-              leadingIcon: _isEdit ? Icons.arrow_back : Icons.close,
-              onBack: _busy ? () {} : () => context.pop(),
-              actions: [
-                if (!_isEdit && !_projectCreated)
-                  TextButton(
-                    onPressed: _busy ? null : _reset,
-                    child: const Text('Reset'),
-                  )
-                else
-                  const SizedBox(width: 64),
-              ],
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const FormSectionHeader(
-                          title: 'Video information',
-                          description:
-                              'Optional context helps build a better thumbnail '
-                              'later. You can change it any time.',
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        ScTextField(
-                          controller: _videoTitle,
-                          hintText: 'Video title (optional)',
-                          textInputAction: TextInputAction.next,
-                          enabled: !_busy,
-                        ),
-                        const SizedBox(height: 10),
-                        ScMultilineField(
-                          controller: _videoDescription,
-                          hintText: 'Description (optional)',
-                          minLines: 2,
-                          maxLines: 4,
-                          enabled: !_busy,
-                        ),
-                        const SizedBox(height: 10),
-                        KeywordEditor(
-                          keywords: _keywords,
-                          enabled: !_busy,
-                          onAdd: (raw) => addKeyword(_keywords, raw),
-                          onRemove: _removeKeyword,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        FormSectionHeader(
-                          title: 'Reference images',
-                          trailing: Text(
-                            '$_referenceCount / $maxReferencesPerProject',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              ScTopBar(
+                title: title,
+                showBack: true,
+                centerTitle: true,
+                leadingIcon: _isEdit ? Icons.arrow_back : Icons.close,
+                onBack: _busy ? () {} : () => context.pop(),
+                actions: [
+                  if (!_isEdit && !_projectCreated)
+                    TextButton(
+                      onPressed: _busy ? null : _reset,
+                      child: const Text('Reset'),
+                    )
+                  else
+                    const SizedBox(width: 64),
+                ],
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 40),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const FormSectionHeader(
+                            title: 'Video information',
+                            description:
+                                'Optional context helps build a better thumbnail '
+                                'later. You can change it any time.',
                           ),
-                          description:
-                              'JPG, PNG, WebP or HEIC up to 25 MB each. '
-                              'Nothing uploads until you create or save the project.',
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        ReferenceCategoryPicker(
-                          selected: _selectedCategory,
-                          enabled: !_busy,
-                          onChanged: (category) =>
-                              setState(() => _selectedCategory = category),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        ScSecondaryButton(
-                          label: 'Add reference images',
-                          icon: Icons.add_photo_alternate_outlined,
-                          onPressed: _busy ? null : _pickReferences,
-                        ),
-                        if (_pickError != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _pickError!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.error,
-                            ),
+                          const SizedBox(height: AppSpacing.md),
+                          ScTextField(
+                            controller: _videoTitle,
+                            hintText: 'Video title (optional)',
+                            textInputAction: TextInputAction.next,
+                            enabled: !_busy,
                           ),
-                        ],
-                        const SizedBox(height: AppSpacing.md),
-                        ProjectReferenceEditor(
-                          existing: _existing,
-                          removedImageIds: _removedImageIds,
-                          pending: _pending,
-                          enabled: !_busy,
-                          onToggleExistingRemoved: _toggleExisting,
-                          onRemovePending: _removePending,
-                          onChangePendingCategory: _changePendingCategory,
-                          onRetryPending: _projectId == null
-                              ? null
-                              : _retrySingle,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        const FormSectionHeader(
-                          title: 'Describe your thumbnail',
-                          trailing: OptionalBadge(),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        ScMultilineField(
-                          controller: _thumbnailDescription,
-                          hintText:
-                              'Describe the scene, composition or visual idea…',
-                          minLines: 3,
-                          maxLines: 6,
-                          enabled: !_busy,
-                        ),
-                        const SizedBox(height: AppSpacing.xl),
-                        const FormSectionHeader(
-                          title: 'Generation preferences',
-                          description:
-                              'These preferences are saved with the project. '
-                              'Generation is not available in this phase.',
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _PreferenceLabel('Image quantity'),
-                        const SizedBox(height: 8),
-                        ScSegmentedControl(
-                          segments: const ['1X', '2X', '3X', '4X', '5X'],
-                          selectedIndex: _quantity - 1,
-                          onChanged: _busy
-                              ? (_) {}
-                              : (index) =>
-                                    setState(() => _quantity = index + 1),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _PreferenceLabel('Aspect ratio'),
-                        const SizedBox(height: 8),
-                        ScSegmentedControl(
-                          segments: AspectRatioChoice.values
-                              .map((choice) => choice.label)
-                              .toList(growable: false),
-                          selectedIndex: AspectRatioChoice.values.indexOf(
-                            _aspectRatio,
-                          ),
-                          onChanged: _busy
-                              ? (_) {}
-                              : (index) => setState(
-                                  () => _aspectRatio =
-                                      AspectRatioChoice.values[index],
-                                ),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        _PreferenceLabel('Visual style'),
-                        const SizedBox(height: 8),
-                        StylePicker(
-                          selected: _style,
-                          enabled: !_busy,
-                          onChanged: (style) => setState(() => _style = style),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        const ScopeNote(
-                          message:
-                              'Generation is not available yet. Your references '
-                              'and preferences are stored now and will be ready '
-                              'for a later phase.',
-                        ),
-                        if (_contentError != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            _contentError!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.error,
-                            ),
-                          ),
-                        ],
-                        if (_quantityError != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            _quantityError!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.error,
-                            ),
-                          ),
-                        ],
-                        if (_error != null) ...[
-                          const SizedBox(height: 14),
-                          ScErrorState(
-                            title: 'Could not complete this action',
-                            message: _error!,
-                          ),
-                        ],
-                        const SizedBox(height: AppSpacing.lg),
-                        ScPrimaryButton(
-                          label: _primaryLabel,
-                          onPressed: _primaryAction,
-                        ),
-                        if (_hasFailedUploads) ...[
                           const SizedBox(height: 10),
-                          ScSecondaryButton(
-                            label: 'Finish without failed images',
-                            onPressed: _busy ? null : _finishWithoutFailures,
+                          ScMultilineField(
+                            controller: _videoDescription,
+                            hintText: 'Description (optional)',
+                            minLines: 2,
+                            maxLines: 4,
+                            enabled: !_busy,
                           ),
+                          const SizedBox(height: 10),
+                          KeywordEditor(
+                            keywords: _keywords,
+                            enabled: !_busy,
+                            onAdd: (raw) => addKeyword(_keywords, raw),
+                            onRemove: _removeKeyword,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          FormSectionHeader(
+                            title: 'Reference images',
+                            trailing: Text(
+                              '$_referenceCount / $maxReferencesPerProject',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            description:
+                                'JPG, PNG, WebP or HEIC up to 25 MB each. '
+                                'Nothing uploads until you create or save the project.',
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          ReferenceCategoryPicker(
+                            selected: _selectedCategory,
+                            enabled: !_busy,
+                            onChanged: (category) =>
+                                setState(() => _selectedCategory = category),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          ScSecondaryButton(
+                            label: 'Add reference images',
+                            icon: Icons.add_photo_alternate_outlined,
+                            onPressed: _busy ? null : _pickReferences,
+                          ),
+                          if (_pickError != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _pickError!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.error,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.md),
+                          ProjectReferenceEditor(
+                            existing: _existing,
+                            removedImageIds: _removedImageIds,
+                            pending: _pending,
+                            enabled: !_busy,
+                            onToggleExistingRemoved: _toggleExisting,
+                            onRemovePending: _removePending,
+                            onChangePendingCategory: _changePendingCategory,
+                            onRetryPending: _projectId == null
+                                ? null
+                                : _retrySingle,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const FormSectionHeader(
+                            title: 'Describe your thumbnail',
+                            trailing: OptionalBadge(),
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          ScMultilineField(
+                            controller: _thumbnailDescription,
+                            hintText: 'Describe the scene, composition or visual idea…',
+                            minLines: 3,
+                            maxLines: 6,
+                            enabled: !_busy,
+                          ),
+                          const SizedBox(height: AppSpacing.xl),
+                          const FormSectionHeader(
+                            title: 'Generation preferences',
+                            description:
+                                'These preferences are used when you generate '
+                                'thumbnails for this project.',
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _PreferenceLabel('Image quantity'),
+                          const SizedBox(height: 8),
+                          ScSegmentedControl(
+                            segments: const ['1X', '2X', '3X', '4X', '5X'],
+                            selectedIndex: _quantity - 1,
+                            enabled: !_busy,
+                            onChanged: (index) =>
+                                setState(() => _quantity = index + 1),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _PreferenceLabel('Aspect ratio'),
+                          const SizedBox(height: 8),
+                          ScSegmentedControl(
+                            segments: AspectRatioChoice.values
+                                .map((choice) => choice.label)
+                                .toList(growable: false),
+                            selectedIndex: AspectRatioChoice.values.indexOf(
+                              _aspectRatio,
+                            ),
+                            enabled: !_busy,
+                            onChanged: (index) => setState(
+                              () => _aspectRatio =
+                                  AspectRatioChoice.values[index],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          _PreferenceLabel('Visual style'),
+                          const SizedBox(height: 8),
+                          StylePicker(
+                            selected: _style,
+                            enabled: !_busy,
+                            onChanged: (style) =>
+                                setState(() => _style = style),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          if (_contentError != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _contentError!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.error,
+                              ),
+                            ),
+                          ],
+                          if (_quantityError != null) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              _quantityError!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.error,
+                              ),
+                            ),
+                          ],
+                          if (_error != null) ...[
+                            const SizedBox(height: 14),
+                            ScErrorState(
+                              title: 'Could not complete this action',
+                              message: _error!,
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
+                          ScPrimaryButton(
+                            label: _primaryLabel,
+                            loading: _busy,
+                            onPressed: _primaryAction,
+                          ),
+                          if (_hasFailedUploads) ...[
+                            const SizedBox(height: 10),
+                            ScSecondaryButton(
+                              label: 'Finish without failed images',
+                              onPressed: _busy ? null : _finishWithoutFailures,
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.md),
                         ],
-                        const SizedBox(height: AppSpacing.md),
-                      ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

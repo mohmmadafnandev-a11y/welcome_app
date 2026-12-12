@@ -62,7 +62,12 @@ class AuthScaffold extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  ...content,
+                  AutofillGroup(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: content,
+                    ),
+                  ),
                   if (footer != null) ...[const SizedBox(height: 24), footer!],
                 ],
               ),
@@ -154,6 +159,9 @@ class AuthPasswordField extends StatelessWidget {
     this.onToggle,
     this.enabled = true,
     this.onSubmitted,
+    this.focusNode,
+    this.textInputAction,
+    this.autofillHints,
   });
 
   final TextEditingController? controller;
@@ -162,6 +170,9 @@ class AuthPasswordField extends StatelessWidget {
   final VoidCallback? onToggle;
   final bool enabled;
   final VoidCallback? onSubmitted;
+  final FocusNode? focusNode;
+  final TextInputAction? textInputAction;
+  final Iterable<String>? autofillHints;
 
   @override
   Widget build(BuildContext context) {
@@ -171,6 +182,9 @@ class AuthPasswordField extends StatelessWidget {
       hintText: hintText,
       obscureText: obscure,
       enabled: enabled,
+      focusNode: focusNode,
+      textInputAction: textInputAction,
+      autofillHints: autofillHints,
       onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
       suffix: IconButton(
         onPressed: enabled ? onToggle : null,

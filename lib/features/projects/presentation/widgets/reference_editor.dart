@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_radii.dart';
 import '../../../../core/widgets/media/sc_remote_image.dart';
+import '../../../../core/widgets/states/sc_empty_state.dart';
 import '../../application/pending_reference.dart';
 import '../../domain/project_image.dart';
 
@@ -33,12 +34,14 @@ class ProjectReferenceEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.scColors;
     if (existing.isEmpty && pending.isEmpty) {
-      return Text(
-        'No references added yet.',
-        style: Theme.of(context).textTheme.bodySmall
-            ?.copyWith(color: colors.onSurfaceVariant),
+      return const ScEmptyState(
+        compact: true,
+        icon: Icons.add_photo_alternate_outlined,
+        title: 'No references yet',
+        message:
+            'Add character, product or style images to guide generation. '
+            'They stay private to your account.',
       );
     }
 

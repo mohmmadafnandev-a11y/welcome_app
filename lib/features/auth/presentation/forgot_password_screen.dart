@@ -135,7 +135,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               const SizedBox(height: AppSpacing.lg),
               ScPrimaryButton(
                 label: 'Send reset link',
-                onPressed: _busy ? null : _submit,
+                loading: _busy,
+                onPressed: _submit,
               ),
               const SizedBox(height: 10),
               const AuthInlineMessage(

@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/glass/glass_config.dart';
 import '../../../core/glass/glass_sheet.dart';
+import '../../../core/glass/glass_tokens.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -14,6 +16,7 @@ import '../../../core/widgets/buttons/sc_secondary_button.dart';
 import '../../../core/widgets/media/sc_remote_image.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_indicator.dart';
 import '../../projects/application/project_providers.dart';
 import '../../projects/data/project_failures.dart';
 import '../../projects/domain/project_image.dart';
@@ -34,7 +37,7 @@ class GeneratedImageScreen extends ConsumerWidget {
     return image.when(
       loading: () => const Scaffold(
         backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator(color: Colors.white)),
+        body: ScLoadingView(label: 'Loading thumbnail', onDark: true),
       ),
       error: (error, stackTrace) => Scaffold(
         backgroundColor: Colors.black,
@@ -205,6 +208,7 @@ class _GeneratedImageBodyState extends ConsumerState<_GeneratedImageBody> {
   @override
   Widget build(BuildContext context) {
     final ratio = _imageRatio(image);
+    final blurSigma = GlassStyles.blurSigma(ref.watch(glassQualityProvider));
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -251,6 +255,7 @@ class _GeneratedImageBodyState extends ConsumerState<_GeneratedImageBody> {
                           fit: BoxFit.contain,
                           cacheWidth: 1800,
                           iconSize: 40,
+                          semanticLabel: image.projectDisplayTitle,
                         ),
                       ),
                     ),
@@ -263,7 +268,10 @@ class _GeneratedImageBodyState extends ConsumerState<_GeneratedImageBody> {
               child: ClipRRect(
                 borderRadius: AppRadii.allLg,
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  filter: ImageFilter.blur(
+                    sigmaX: blurSigma,
+                    sigmaY: blurSigma,
+                  ),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

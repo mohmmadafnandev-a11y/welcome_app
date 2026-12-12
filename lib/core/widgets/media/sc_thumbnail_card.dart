@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/sc_pressable.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 
@@ -77,6 +78,10 @@ class ScThumbnailCard extends StatelessWidget {
     if (onTap == null) {
       return content;
     }
-    return InkWell(onTap: onTap, borderRadius: AppRadii.allMd, child: content);
+    return ScPressable(
+      onTap: onTap,
+      borderRadius: AppRadii.allMd,
+      child: content,
+    );
   }
 }

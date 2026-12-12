@@ -19,6 +19,7 @@ Future<bool> showProjectConfirmation({
 }) async {
   final result = await showScGlassDialog<bool>(
     context: context,
+    barrierDismissible: false,
     builder: (dialogContext) {
       return _ActionDialog(
         title: title,
@@ -79,39 +80,45 @@ class _ActionDialogState extends State<_ActionDialog> {
     final theme = Theme.of(context);
 
     return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.title, style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Text(
-            widget.message,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.45,
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
+      child: PopScope(
+        canPop: !_busy,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.title, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
             Text(
-              _error!,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+              widget.message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: theme.textTheme.bodySmall?.copyWith(color: colors.error),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.lg),
+            ScPrimaryButton(
+              label: widget.confirmLabel,
+              loading: _busy,
+              onPressed: _confirm,
+              backgroundColor: widget.destructive
+                  ? colors.errorContainer
+                  : null,
+              foregroundColor: widget.destructive ? colors.error : null,
+            ),
+            const SizedBox(height: 10),
+            ScSecondaryButton(
+              label: 'Cancel',
+              onPressed: _busy ? null : () => Navigator.of(context).pop(false),
             ),
           ],
-          const SizedBox(height: AppSpacing.lg),
-          ScPrimaryButton(
-            label: widget.confirmLabel,
-            onPressed: _busy ? null : _confirm,
-            backgroundColor: widget.destructive ? colors.errorContainer : null,
-            foregroundColor: widget.destructive ? colors.error : null,
-          ),
-          const SizedBox(height: 10),
-          ScSecondaryButton(
-            label: 'Cancel',
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          ),
-        ],
+        ),
       ),
     );
   }

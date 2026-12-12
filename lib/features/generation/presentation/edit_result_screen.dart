@@ -10,6 +10,7 @@ import '../../../core/widgets/buttons/sc_secondary_button.dart';
 import '../../../core/widgets/layout/sc_top_bar.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_indicator.dart';
 import '../../projects/application/project_providers.dart';
 import '../../projects/domain/project_image.dart';
 import '../../projects/presentation/widgets/project_menu.dart';
@@ -34,7 +35,7 @@ class EditResultScreen extends ConsumerWidget {
           child: Column(
             children: [
               ScTopBar(title: 'Edit result'),
-              Expanded(child: Center(child: CircularProgressIndicator())),
+              Expanded(child: ScLoadingView(label: 'Loading edit')),
             ],
           ),
         ),
@@ -216,7 +217,7 @@ class _ResultBody extends ConsumerWidget {
           child: Column(
             children: [
               ScTopBar(title: 'Edit result'),
-              Expanded(child: Center(child: CircularProgressIndicator())),
+              Expanded(child: ScLoadingView(label: 'Loading comparison')),
             ],
           ),
         ),

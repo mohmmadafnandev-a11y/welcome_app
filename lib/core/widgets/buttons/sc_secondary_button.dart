@@ -12,6 +12,7 @@ class ScSecondaryButton extends StatelessWidget {
     this.expand = true,
     this.height = 52,
     this.foregroundColor,
+    this.loading = false,
   });
 
   final String label;
@@ -21,20 +22,26 @@ class ScSecondaryButton extends StatelessWidget {
   final double height;
   final Color? foregroundColor;
 
+  /// Shows a small progress indicator and blocks taps while the action runs.
+  final bool loading;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.scColors;
     final textTheme = Theme.of(context).textTheme;
+    final foreground = foregroundColor ?? colors.onSurface;
 
     return SizedBox(
       height: height,
       width: expand ? double.infinity : null,
       child: OutlinedButton(
-        onPressed: onPressed,
+        onPressed: loading ? null : onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor: foregroundColor ?? colors.onSurface,
+          foregroundColor: foreground,
           backgroundColor: colors.surfaceHigh,
-          disabledForegroundColor: colors.onSurfaceVariant,
+          disabledForegroundColor: loading
+              ? foreground
+              : colors.onSurfaceVariant,
           side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.7)),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           shape: const RoundedRectangleBorder(borderRadius: AppRadii.allMd),
@@ -44,10 +51,20 @@ class ScSecondaryButton extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
+            if (loading)
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: foreground,
+                ),
+              )
+            else if (icon != null) ...[
               Icon(icon, size: 20),
               const SizedBox(width: 8),
             ],
+            if (loading) const SizedBox(width: 10),
             Flexible(
               child: Text(
                 label,

@@ -305,6 +305,7 @@ class _DetailsBody extends ConsumerWidget {
                               storagePath: previewPath,
                               cacheWidth: 1400,
                               iconSize: 34,
+                              semanticLabel: project.displayTitle,
                             ),
                           )
                         else
@@ -416,7 +417,10 @@ class _DetailsBody extends ConsumerWidget {
                         const SizedBox(height: AppSpacing.xl),
                         _InformationCard(project: project),
                         const SizedBox(height: AppSpacing.lg),
-                        _ReferencesCard(references: references),
+                        _ReferencesCard(
+                          projectId: project.id,
+                          references: references,
+                        ),
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           'Created ${formatLongDate(project.createdAt)} · '
@@ -820,8 +824,9 @@ class _StatusPill extends StatelessWidget {
 }
 
 class _ReferencesCard extends StatelessWidget {
-  const _ReferencesCard({required this.references});
+  const _ReferencesCard({required this.projectId, required this.references});
 
+  final String projectId;
   final List<ProjectImage> references;
 
   @override
@@ -857,10 +862,19 @@ class _ReferencesCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (references.isEmpty)
-            Text(
-              'No reference images were added to this project.',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+            ScEmptyState(
+              compact: true,
+              icon: Icons.add_photo_alternate_outlined,
+              title: 'No reference images',
+              message:
+                  'References guide composition and identity. Add them while '
+                  'editing the project.',
+              action: ScSecondaryButton(
+                label: 'Add reference images',
+                icon: Icons.add_photo_alternate_outlined,
+                expand: false,
+                height: 44,
+                onPressed: () => context.push('/projects/$projectId/edit'),
               ),
             )
           else

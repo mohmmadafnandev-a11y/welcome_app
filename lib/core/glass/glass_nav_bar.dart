@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
+import '../motion/sc_motion.dart';
 import 'glass_surface.dart';
 
 class GlassNavDestination {
@@ -56,36 +57,40 @@ class GlassNavBar extends StatelessWidget {
     // receives loose full-height constraints, and an expanding Center would
     // make the transparent bar cover the whole screen (blocking taps and
     // pushing floating SnackBars off screen).
-    return Align(
-      alignment: Alignment.center,
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: GlassSurface(
-            borderRadius: const BorderRadius.all(Radius.circular(36)),
-            padding: const EdgeInsets.all(6),
-            child: SizedBox(
-              height: 64,
-              child: Row(
-                children: [
-                  for (var i = 0; i < destinations.length; i++)
-                    Expanded(
-                      child: _NavItem(
-                        destination: destinations[i],
-                        selected: i == currentIndex,
-                        onTap: () {
-                          if (i == currentIndex) {
-                            return;
-                          }
-                          HapticFeedback.selectionClick();
-                          onDestinationSelected(i);
-                        },
-                        colors: colors,
+    return Semantics(
+      container: true,
+      label: 'Main navigation',
+      child: Align(
+        alignment: Alignment.center,
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: GlassSurface(
+              borderRadius: const BorderRadius.all(Radius.circular(36)),
+              padding: const EdgeInsets.all(6),
+              child: SizedBox(
+                height: 64,
+                child: Row(
+                  children: [
+                    for (var i = 0; i < destinations.length; i++)
+                      Expanded(
+                        child: _NavItem(
+                          destination: destinations[i],
+                          selected: i == currentIndex,
+                          onTap: () {
+                            if (i == currentIndex) {
+                              return;
+                            }
+                            HapticFeedback.selectionClick();
+                            onDestinationSelected(i);
+                          },
+                          colors: colors,
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -123,8 +128,8 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(30),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: ScMotion.resolve(context, ScMotion.standard),
+          curve: ScMotion.enter,
           margin: const EdgeInsets.symmetric(horizontal: 2),
           decoration: BoxDecoration(
             color: background,
@@ -139,9 +144,12 @@ class _NavItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                duration: ScMotion.resolve(
+                  context,
+                  ScMotion.fast + ScMotion.fast,
+                ),
+                switchInCurve: ScMotion.enter,
+                switchOutCurve: ScMotion.exit,
                 child: Icon(
                   selected ? destination.selectedIcon : destination.icon,
                   key: ValueKey(selected),

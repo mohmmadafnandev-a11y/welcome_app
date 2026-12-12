@@ -330,40 +330,6 @@ class OptionalBadge extends StatelessWidget {
   }
 }
 
-/// Inline note used to make Part 3's scope explicit.
-class ScopeNote extends StatelessWidget {
-  const ScopeNote({super.key, required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.scColors;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surfaceLow,
-        borderRadius: AppRadii.allMd,
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, size: 18, color: colors.onSurfaceVariant),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: colors.onSurfaceVariant, height: 1.45),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Result helper so pickers can report a batch of rejected files compactly.
 String? summarizeReferenceErrors(List<String> errors) {
   if (errors.isEmpty) return null;

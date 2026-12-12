@@ -35,10 +35,14 @@ class SettingsScreen extends ConsumerWidget {
     final billingSummary = billing.value;
 
     final billingSubtitle = billingSummary == null
-        ? 'View plans and credit activity'
+        ? (billing.isLoading
+              ? 'Loading plan and credit activity…'
+              : (billing.hasError
+                    ? 'Plan details could not load. Open to retry.'
+                    : 'View plans and credit activity'))
         : '${billingSummary.account.balance} credits available';
     final billingValue = billingSummary == null
-        ? '—'
+        ? (billing.isLoading ? 'Loading…' : '—')
         : billingSummary.plan.displayName;
 
     final name = flow.profile?.fullName.isNotEmpty == true

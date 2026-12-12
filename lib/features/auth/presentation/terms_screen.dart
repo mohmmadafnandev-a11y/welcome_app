@@ -184,7 +184,8 @@ class _TermsScreenState extends ConsumerState<TermsScreen> {
                       ],
                       ScPrimaryButton(
                         label: 'Accept and continue',
-                        onPressed: _busy ? null : _accept,
+                        loading: _busy,
+                        onPressed: _accept,
                       ),
                       const SizedBox(height: 6),
                       ScSecondaryButton(

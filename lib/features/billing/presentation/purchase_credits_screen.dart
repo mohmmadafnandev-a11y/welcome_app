@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/motion/sc_content_switcher.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radii.dart';
 import '../../../core/widgets/layout/sc_page.dart';
 import '../../../core/widgets/layout/sc_top_bar.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
+import '../../../core/widgets/states/sc_loading_skeleton.dart';
 import '../application/billing_providers.dart';
 import '../data/billing_failures.dart';
 import '../domain/billing_models.dart';
@@ -60,38 +62,44 @@ class PurchaseCreditsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 18),
-          packs.when(
-            loading: () => const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-            error: (error, stackTrace) => ScErrorState(
-              title: 'Credit packs could not load',
-              message: billingErrorMessage(error),
-              onRetry: () => ref.invalidate(creditPacksProvider),
-            ),
-            data: (catalogue) {
-              if (catalogue.packs.isEmpty) {
-                return const ScEmptyState(
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: 'No packs configured',
-                  message:
-                      'Credit packs will appear here when they are configured.',
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final pack in catalogue.packs) ...[
-                    _PackCard(
-                      pack: pack,
-                      enabled: catalogue.purchasesAvailable && pack.isAvailable,
-                    ),
-                    const SizedBox(height: 10),
+          ScContentSwitcher(
+            child: packs.when(
+              loading: () => const Padding(
+                key: ValueKey('packs-loading'),
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: ScLoadingSkeleton(rows: 3, rowHeight: 128),
+              ),
+              error: (error, stackTrace) => ScErrorState(
+                key: const ValueKey('packs-error'),
+                title: 'Credit packs could not load',
+                message: billingErrorMessage(error),
+                onRetry: () => ref.invalidate(creditPacksProvider),
+              ),
+              data: (catalogue) {
+                if (catalogue.packs.isEmpty) {
+                  return const ScEmptyState(
+                    key: ValueKey('packs-empty'),
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'No packs configured',
+                    message: 'Credit packs will appear here when they are configured.',
+                  );
+                }
+                return Column(
+                  key: const ValueKey('packs-content'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final pack in catalogue.packs) ...[
+                      _PackCard(
+                        pack: pack,
+                        enabled:
+                            catalogue.purchasesAvailable && pack.isAvailable,
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                   ],
-                ],
-              );
-            },
+                );
+              },
+            ),
           ),
         ],
       ),

@@ -66,5 +66,24 @@ ThemeData scTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      elevation: 0,
+      backgroundColor: colors.primary,
+      contentTextStyle: AppTypography.textTheme(colors).bodyMedium
+          ?.copyWith(color: colors.onPrimary),
+      insetPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      ),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: colors.onSurfaceVariant,
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: colors.onSurfaceVariant,
+      textColor: colors.onSurface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+    ),
   );
 }

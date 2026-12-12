@@ -13,6 +13,9 @@ import 'glass_tokens.dart';
 /// hairline border. The subtree is isolated in a [RepaintBoundary] so glass
 /// repaints never cascade into scroll content. When [GlassQuality.off] is
 /// active the widget renders an opaque surface with the same layout.
+///
+/// High-contrast mode always resolves to the opaque surface so text stays
+/// readable when the system asks for stronger contrast.
 class GlassSurface extends ConsumerWidget {
   const GlassSurface({
     super.key,
@@ -29,14 +32,15 @@ class GlassSurface extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final GlassQuality resolvedQuality =
-        quality ?? ref.watch(glassQualityProvider);
+    final highContrast = MediaQuery.of(context).highContrast;
+    final GlassQuality resolvedQuality = highContrast
+        ? GlassQuality.off
+        : (quality ?? ref.watch(glassQualityProvider));
     final colors = context.scColors;
 
     if (resolvedQuality == GlassQuality.off) {
       return RepaintBoundary(
-        child: Container(
-          padding: padding,
+        child: DecoratedBox(
           decoration: BoxDecoration(
             color: colors.surfaceHigh,
             borderRadius: borderRadius,
@@ -44,7 +48,7 @@ class GlassSurface extends ConsumerWidget {
               color: colors.outlineVariant.withValues(alpha: 0.6),
             ),
           ),
-          child: child,
+          child: Padding(padding: padding, child: child),
         ),
       );
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/sc_pressable.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_radii.dart';
 import '../../utils/relative_time.dart';
@@ -48,6 +49,7 @@ class ScProjectCard extends StatelessWidget {
                     storagePath: project.coverImagePath!,
                     cacheWidth: 640,
                     iconSize: 30,
+                    semanticLabel: project.displayTitle,
                   )
                 else
                   ColoredBox(
@@ -88,13 +90,13 @@ class ScProjectCard extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: 36,
-                      height: 32,
+                      width: 44,
+                      height: 44,
                       child: IconButton(
                         onPressed: onMenu,
                         tooltip: 'Project options',
                         padding: EdgeInsets.zero,
-                        iconSize: 18,
+                        iconSize: 20,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           Icons.more_horiz,
@@ -122,14 +124,11 @@ class ScProjectCard extends StatelessWidget {
       ),
     );
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        onLongPress: onMenu,
-        borderRadius: AppRadii.allMd,
-        child: content,
-      ),
+    return ScPressable(
+      onTap: onOpen,
+      onLongPress: onMenu,
+      borderRadius: AppRadii.allMd,
+      child: content,
     );
   }
 }

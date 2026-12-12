@@ -43,12 +43,15 @@ class ScTopBar extends StatelessWidget {
             else
               const SizedBox(width: 48),
             Expanded(
-              child: Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: centerTitle ? TextAlign.center : TextAlign.start,
-                style: theme.textTheme.titleLarge,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: centerTitle ? TextAlign.center : TextAlign.start,
+                  style: theme.textTheme.titleLarge,
+                ),
               ),
             ),
             Row(mainAxisSize: MainAxisSize.min, children: actions),

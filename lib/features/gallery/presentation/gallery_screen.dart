@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/motion/sc_pressable.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/widgets/buttons/sc_primary_button.dart';
@@ -78,12 +79,20 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                 return [
                   SliverToBoxAdapter(
                     child: _kind == ProjectImageKind.generated
-                        ? const ScEmptyState(
+                        ? ScEmptyState(
                             icon: Icons.auto_awesome_outlined,
                             title: 'No generated thumbnails yet',
                             message:
                                 'Generate thumbnails from a project and they '
                                 'will appear here.',
+                            action: SizedBox(
+                              width: 240,
+                              child: ScPrimaryButton(
+                                label: 'Create project',
+                                icon: Icons.add,
+                                onPressed: () => context.push('/projects/new'),
+                              ),
+                            ),
                           )
                         : ScEmptyState(
                             icon: Icons.image_outlined,
@@ -192,6 +201,7 @@ class _GalleryImageCard extends StatelessWidget {
                   storagePath: image.storagePath,
                   cacheWidth: 480,
                   iconSize: 26,
+                  semanticLabel: image.projectDisplayTitle,
                 ),
                 Positioned(
                   left: 8,
@@ -230,13 +240,10 @@ class _GalleryImageCard extends StatelessWidget {
       ),
     );
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: content,
-      ),
+    return ScPressable(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: content,
     );
   }
 }

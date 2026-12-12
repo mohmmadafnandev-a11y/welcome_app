@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/motion/sc_page_transition.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/states/sc_empty_state.dart';
 import '../../features/auth/application/auth_flow.dart';
 import '../../features/auth/presentation/auth_error_screen.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
@@ -79,33 +82,6 @@ String? authRedirect(AuthFlowState flow, String location) {
   }
 }
 
-/// A quiet full-screen rise used by the create and edit flows.
-Page<void> _editorPage(GoRouterState state, Widget child) {
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: const Duration(milliseconds: 260),
-    reverseTransitionDuration: const Duration(milliseconds: 220),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
-        ),
-      );
-    },
-  );
-}
-
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.onDispose(refresh.dispose);
@@ -124,87 +100,102 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.root,
-        builder: (context, state) => const SplashScreen(),
+        pageBuilder: (context, state) =>
+            scFadePage(state, const SplashScreen()),
       ),
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const SplashScreen(),
+        pageBuilder: (context, state) =>
+            scFadePage(state, const SplashScreen()),
       ),
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const LoginScreen(),
+        pageBuilder: (context, state) => scFadePage(state, const LoginScreen()),
       ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) => const RegisterScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const RegisterScreen()),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
-        builder: (context, state) => const ForgotPasswordScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: AppRoutes.verifyEmail,
-        builder: (context, state) => const VerifyEmailScreen(),
+        pageBuilder: (context, state) =>
+            scFadePage(state, const VerifyEmailScreen()),
       ),
       GoRoute(
         path: AppRoutes.terms,
-        builder: (context, state) => const TermsScreen(),
+        pageBuilder: (context, state) => scFadePage(state, const TermsScreen()),
       ),
       GoRoute(
         path: AppRoutes.setup,
-        builder: (context, state) => const SetupRequiredScreen(),
+        pageBuilder: (context, state) =>
+            scFadePage(state, const SetupRequiredScreen()),
       ),
       GoRoute(
         path: AppRoutes.authError,
-        builder: (context, state) => const AuthErrorScreen(),
+        pageBuilder: (context, state) =>
+            scFadePage(state, const AuthErrorScreen()),
       ),
       GoRoute(
         path: '/legal/:document',
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final id = state.pathParameters['document'];
           final document = id == privacyDocument.id
               ? privacyDocument
               : termsDocument;
-          return LegalDocumentScreen(document: document);
+          return scSlidePage(state, LegalDocumentScreen(document: document));
         },
       ),
       GoRoute(
         path: AppRoutes.profile,
-        builder: (context, state) => const ProfileScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const ProfileScreen()),
       ),
       GoRoute(
         path: AppRoutes.appearance,
-        builder: (context, state) => const AppearanceScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const AppearanceScreen()),
       ),
       GoRoute(
         path: AppRoutes.billing,
-        builder: (context, state) => const BillingOverviewScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const BillingOverviewScreen()),
       ),
       GoRoute(
         path: AppRoutes.billingPlans,
-        builder: (context, state) => const PlansScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const PlansScreen()),
       ),
       GoRoute(
         path: '/billing/plans/:planId',
-        builder: (context, state) =>
-            PlanDetailsScreen(planId: state.pathParameters['planId']!),
+        pageBuilder: (context, state) => scSlidePage(
+          state,
+          PlanDetailsScreen(planId: state.pathParameters['planId']!),
+        ),
       ),
       GoRoute(
         path: AppRoutes.billingCredits,
-        builder: (context, state) => const PurchaseCreditsScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const PurchaseCreditsScreen()),
       ),
       GoRoute(
         path: AppRoutes.billingHistory,
-        builder: (context, state) => const CreditHistoryScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const CreditHistoryScreen()),
       ),
       GoRoute(
         path: AppRoutes.projectsNew,
         pageBuilder: (context, state) =>
-            _editorPage(state, const ProjectEditorScreen.create()),
+            scRisePage(state, const ProjectEditorScreen.create()),
       ),
       GoRoute(
         path: '/projects/:projectId/edit',
-        pageBuilder: (context, state) => _editorPage(
+        pageBuilder: (context, state) => scRisePage(
           state,
           ProjectEditorScreen.edit(
             projectId: state.pathParameters['projectId']!,
@@ -213,31 +204,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/projects/:projectId',
-        builder: (context, state) =>
-            ProjectDetailsScreen(projectId: state.pathParameters['projectId']!),
+        pageBuilder: (context, state) => scSlidePage(
+          state,
+          ProjectDetailsScreen(projectId: state.pathParameters['projectId']!),
+        ),
       ),
       GoRoute(
         path: '/images/:imageId/edit',
-        pageBuilder: (context, state) => _editorPage(
+        pageBuilder: (context, state) => scRisePage(
           state,
           ImageEditorScreen(imageId: state.pathParameters['imageId']!),
         ),
       ),
       GoRoute(
         path: '/images/:imageId',
-        builder: (context, state) =>
-            GeneratedImageScreen(imageId: state.pathParameters['imageId']!),
+        pageBuilder: (context, state) => scFadePage(
+          state,
+          GeneratedImageScreen(imageId: state.pathParameters['imageId']!),
+        ),
       ),
       GoRoute(
         path: '/edits/:jobId',
-        pageBuilder: (context, state) => _editorPage(
+        pageBuilder: (context, state) => scRisePage(
           state,
           EditResultScreen(jobId: state.pathParameters['jobId']!),
         ),
       ),
       GoRoute(
         path: AppRoutes.archive,
-        builder: (context, state) => const ArchiveScreen(),
+        pageBuilder: (context, state) =>
+            scSlidePage(state, const ArchiveScreen()),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -271,13 +267,40 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
-    errorBuilder: (context, state) => Scaffold(
-      body: Center(
-        child: Text(
-          'This screen does not exist.',
-          style: Theme.of(context).textTheme.bodyLarge,
-        ),
-      ),
-    ),
+    errorBuilder: (context, state) => const _RouteNotFoundScreen(),
   );
 });
+
+class _RouteNotFoundScreen extends StatelessWidget {
+  const _RouteNotFoundScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.scColors;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ScEmptyState(
+            icon: Icons.explore_off_outlined,
+            title: 'This screen does not exist',
+            message: 'The link may be old or mistyped. Return to your studio.',
+            action: Builder(
+              builder: (context) => SizedBox(
+                width: 240,
+                child: FilledButton(
+                  onPressed: () => context.go(AppRoutes.home),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: const Text('Go to Home'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

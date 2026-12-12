@@ -14,6 +14,7 @@ class ScMultilineField extends StatelessWidget {
     this.maxLines = 6,
     this.errorText,
     this.enabled = true,
+    this.maxLength,
   });
 
   final TextEditingController? controller;
@@ -24,6 +25,7 @@ class ScMultilineField extends StatelessWidget {
   final int maxLines;
   final String? errorText;
   final bool enabled;
+  final int? maxLength;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +35,7 @@ class ScMultilineField extends StatelessWidget {
       controller: controller,
       minLines: minLines,
       maxLines: maxLines,
+      maxLength: maxLength,
       onChanged: onChanged,
       enabled: enabled,
       style: Theme.of(context).textTheme.bodyLarge,

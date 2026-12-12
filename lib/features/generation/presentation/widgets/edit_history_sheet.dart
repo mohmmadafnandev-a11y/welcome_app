@@ -8,6 +8,9 @@ import '../../../../core/theme/app_radii.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/utils/relative_time.dart';
 import '../../../../core/widgets/media/sc_remote_image.dart';
+import '../../../../core/widgets/states/sc_empty_state.dart';
+import '../../../../core/widgets/states/sc_error_state.dart';
+import '../../../../core/widgets/states/sc_loading_skeleton.dart';
 import '../../../projects/application/project_providers.dart';
 import '../../application/generation_providers.dart';
 import '../../domain/generation_job.dart';
@@ -54,28 +57,23 @@ class _EditHistorySheet extends ConsumerWidget {
           Flexible(
             child: history.when(
               loading: () => const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: ScLoadingSkeleton(rows: 3, rowHeight: 84),
               ),
-              error: (error, stackTrace) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text(
-                  'Editing history could not load. Close and try again.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colors.error,
-                  ),
-                ),
+              error: (error, stackTrace) => ScErrorState(
+                title: 'Editing history could not load',
+                message: 'Check your connection and try again.',
+                onRetry: () => ref.invalidate(editHistoryProvider(projectId)),
               ),
               data: (edits) {
                 if (edits.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Text(
-                      'No edits yet. Open a generated thumbnail and choose Edit.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
+                  return const ScEmptyState(
+                    compact: true,
+                    icon: Icons.history,
+                    title: 'No edits yet',
+                    message:
+                        'Open a generated thumbnail and choose Edit to create '
+                        'your first variation.',
                   );
                 }
                 return ListView.separated(

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/sc_motion.dart';
 import '../../theme/app_colors.dart';
 
-/// Square icon button with a 48 dp touch target and a surface container.
-class ScIconButton extends StatelessWidget {
+/// Square icon button with at least a 44 dp touch target, a surface container
+/// and a restrained press scale. Disabled buttons never look tappable.
+class ScIconButton extends StatefulWidget {
   const ScIconButton({
     super.key,
     required this.icon,
@@ -18,33 +20,61 @@ class ScIconButton extends StatelessWidget {
   final double size;
 
   @override
+  State<ScIconButton> createState() => _ScIconButtonState();
+}
+
+class _ScIconButtonState extends State<ScIconButton> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.scColors;
-    final enabled = onPressed != null;
-    final button = Material(
-      color: enabled ? colors.surfaceHigh : colors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
-      ),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(
-            icon,
-            size: 20,
-            color: enabled ? colors.onSurface : colors.onSurfaceVariant,
+    final enabled = widget.onPressed != null;
+    final scale = !enabled || ScMotion.reduceMotion(context)
+        ? 1.0
+        : (_pressed ? 0.94 : 1.0);
+
+    final button = Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.tooltip,
+      child: AnimatedScale(
+        scale: scale,
+        duration: ScMotion.fast,
+        curve: ScMotion.emphasized,
+        child: Material(
+          color: enabled ? colors.surfaceHigh : colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: colors.outlineVariant.withValues(alpha: 0.5),
+            ),
+          ),
+          child: InkWell(
+            onTap: widget.onPressed,
+            onHighlightChanged: enabled
+                ? (value) => setState(() => _pressed = value)
+                : null,
+            borderRadius: BorderRadius.circular(12),
+            child: SizedBox(
+              width: widget.size,
+              height: widget.size,
+              child: Icon(
+                widget.icon,
+                size: 20,
+                color: enabled ? colors.onSurface : colors.onSurfaceVariant,
+              ),
+            ),
           ),
         ),
       ),
     );
 
-    if (tooltip == null) {
-      return button;
-    }
-    return Tooltip(message: tooltip!, child: button);
+    if (widget.tooltip == null) return button;
+    return Tooltip(
+      message: widget.tooltip!,
+      excludeFromSemantics: true,
+      child: button,
+    );
   }
 }
