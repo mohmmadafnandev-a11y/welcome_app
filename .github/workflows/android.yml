@@ -28,6 +28,51 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Prepare optional Flutter configuration
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          echo "Checking for optional build configuration..."
+          python3 - <<'PY'
+          import json
+          import os
+
+          keys = [
+              "FIREBASE_API_KEY",
+              "FIREBASE_APP_ID",
+              "FIREBASE_MESSAGING_SENDER_ID",
+              "FIREBASE_PROJECT_ID",
+              "FIREBASE_STORAGE_BUCKET",
+              "GOOGLE_WEB_CLIENT_ID",
+              "SUPABASE_URL",
+              "SUPABASE_ANON_KEY",
+          ]
+          values = {key: os.environ.get(key, "").strip() for key in keys}
+          values = {key: value for key, value in values.items() if value}
+
+          required = [
+              "FIREBASE_API_KEY",
+              "FIREBASE_APP_ID",
+              "FIREBASE_MESSAGING_SENDER_ID",
+              "FIREBASE_PROJECT_ID",
+              "SUPABASE_URL",
+              "SUPABASE_ANON_KEY",
+          ]
+          if all(values.get(key) for key in required):
+              with open("dart_defines.json", "w", encoding="utf-8") as handle:
+                  json.dump(values, handle, indent=2)
+              print(f"Wrote dart_defines.json with {len(values)} keys.")
+          else:
+              print("Backend secrets are not all configured; building without live configuration.")
+          PY
+
       - name: Analyze
         run: flutter analyze
 
@@ -35,7 +80,12 @@ jobs:
         run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          if [ -f dart_defines.json ]; then
+            flutter build apk --release --dart-define-from-file=dart_defines.json
+          else
+            flutter build apk --release
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

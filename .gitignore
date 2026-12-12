@@ -48,3 +48,37 @@ app.*.map.json
 /StillCraft-screens/
 /dist/
 
+# ---------------------------------------------------------------------------
+# Credentials and local backend configuration
+# ---------------------------------------------------------------------------
+# Filled environment files and Flutter define files must never be committed.
+.env
+.env.*
+!.env.example
+!**/.env.example
+dart_defines.json
+dart_defines.local.json
+supabase/functions/.env
+supabase/.temp/
+supabase/.branches/
+
+# Firebase / Google configuration files
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+.firebaserc
+
+# Service accounts, private keys and Android signing material
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/*.pem
+**/*.p12
+**/*.jks
+**/*.keystore
+android/key.properties
+android/app/release.keystore
+node_modules/
+**/node_modules/
+
+

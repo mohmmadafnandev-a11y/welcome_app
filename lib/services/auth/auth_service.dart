@@ -91,6 +91,20 @@ class FirebaseAuthService implements AuthService {
     );
   }
 
+  /// Supabase third-party auth needs the `role: authenticated` custom claim on
+  /// the Firebase ID token. Force one refresh after sign-in/verification so a
+  /// claim set by a blocking function or admin script is picked up without a
+  /// relaunch. A refresh failure never turns a successful sign-in into an
+  /// error; the next request retries.
+  Future<void> _refreshIdTokenBestEffort(User? user) async {
+    if (user == null) return;
+    try {
+      await user.getIdToken(true);
+    } catch (_) {
+      // Offline or revoked token: Firebase surfaces the real error on use.
+    }
+  }
+
   @override
   Future<AuthUser> signIn({
     required String email,
@@ -101,6 +115,7 @@ class FirebaseAuthService implements AuthService {
         email: email.trim(),
         password: password,
       );
+      await _refreshIdTokenBestEffort(credential.user);
       return _requireUser(credential.user);
     } on FirebaseAuthException catch (error) {
       throw AuthFailure.fromFirebase(error);
@@ -129,6 +144,7 @@ class FirebaseAuthService implements AuthService {
       await rawUser.updateDisplayName(fullName.trim());
       await rawUser.sendEmailVerification();
       await rawUser.reload();
+      await _refreshIdTokenBestEffort(_auth.currentUser);
       return _mapUser(_auth.currentUser) ?? user;
     } on FirebaseAuthException catch (error) {
       throw AuthFailure.fromFirebase(error);
@@ -176,6 +192,7 @@ class FirebaseAuthService implements AuthService {
           (account.displayName ?? '').trim().isNotEmpty) {
         await rawUser.updateDisplayName(account.displayName);
       }
+      await _refreshIdTokenBestEffort(_auth.currentUser);
       return _mapUser(_auth.currentUser) ?? user;
     } on GoogleSignInException catch (error) {
       if (error.code == GoogleSignInExceptionCode.canceled) {
@@ -216,6 +233,7 @@ class FirebaseAuthService implements AuthService {
     final user = _auth.currentUser;
     if (user == null) return null;
     await user.reload();
+    await _refreshIdTokenBestEffort(_auth.currentUser);
     return _mapUser(_auth.currentUser);
   }
 

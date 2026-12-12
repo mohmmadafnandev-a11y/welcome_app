@@ -4,10 +4,12 @@ AI thumbnail studio for creators. Android-first Flutter application.
 
 ## Status
 
-Part 5 — credit-based plan and subscription foundation.
-Implemented and tested with mocked backends; live plans, credits and Edge
-Functions require the migration and deployment documented in
-`docs/part5/setup.md`.
+Part 6 — production backend integration.
+Firebase Authentication and Supabase database/Storage/functions are wired
+through real repositories and server-verified identity. Live operation requires
+your Firebase and Supabase projects, credentials and dashboard configuration;
+nothing in this repository pretends those are already connected. Follow
+`docs/part6/README.md`.
 
 Implemented: Firebase email/password auth with verification, Google sign-in,
 session restore and remember-me, terms gate, Supabase profile storage with RLS,
@@ -31,7 +33,15 @@ activation controlled by a server switch and clearly labelled as a demo; plan
 and balance surfaces on Home, Settings and Profile; credit history; a
 catalogue-only credit-pack screen with no checkout; and a provider-agnostic
 payment foundation. Final prices and monthly allowances are intentionally
-undecided and render as “to be announced”.
+undecided and render as "to be announced".
+
+Part 6 adds: a production backend checklist and configuration layer; four
+ordered Supabase migrations; `supabase/config.toml`; credential templates for
+Flutter, local functions and CI; Firebase `role: authenticated` blocking/admin
+tooling required by Supabase third-party auth; forced ID-token refresh after
+sign-in/verification; optional secret-backed CI defines and release APK; and
+operator documentation for Firebase, Supabase, database, Storage, Edge
+Functions, GitHub secrets, testing and go/no-go verification.
 
 Not implemented (by design): real payments, checkout, paid subscriptions,
 credit expiry jobs, social features, account deletion and email/password
@@ -74,6 +84,11 @@ docs/part4/ AI architecture, providers/prompts, jobs, editing, storage/security,
             setup, verification, generation SQL
 docs/part5/ plan/credit architecture, ledger, generation billing, security,
             setup, verification, payment foundation, billing SQL
+docs/part6/ production backend audit, environment, Firebase/Supabase, database,
+            Storage, functions, CI secrets, testing, verification
+scripts/    backend deploy/check, Firebase claims, RLS verification
+firebase/   blocking functions for the Supabase role claim
+supabase/   config.toml, ordered migrations, functions
 supabase/functions/ generation-worker + billing-worker Edge Functions,
                     shared modules and Deno tests
 ```

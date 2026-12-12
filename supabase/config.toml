@@ -1,0 +1,54 @@
+# Supabase CLI configuration — StillCraft
+#
+# `project_id` is a local CLI label. Link the real project with
+#   supabase link --project-ref <your-project-ref>
+# and do NOT commit the linked ref or any credential.
+#
+# Firebase is the only identity provider. It is registered as a Supabase
+# third-party auth provider; Firebase JWTs must also carry the custom claim
+# role = "authenticated" (see docs/part6/firebase-setup.md).
+
+project_id = "stillcraft"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[studio]
+enabled = true
+port = 54323
+
+[inbucket]
+enabled = true
+port = 54324
+
+[storage]
+enabled = true
+file_size_limit = "25MiB"
+
+[realtime]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+
+# Firebase third-party auth. Replace the placeholder before `supabase start`.
+[auth.third_party.firebase]
+enabled = true
+project_id = "YOUR_FIREBASE_PROJECT_ID"
+
+# Firebase ID tokens are not Supabase JWTs. Both functions verify the Firebase
+# token themselves before any database work (see docs/part6/edge-functions.md).
+[functions.generation-worker]
+verify_jwt = false
+
+[functions.billing-worker]
+verify_jwt = false

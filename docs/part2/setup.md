@@ -23,8 +23,8 @@ All configuration is passed as `--dart-define` build values:
 Email/password authentication works without `GOOGLE_WEB_CLIENT_ID`; the Google
 button is disabled and labelled as not configured.
 
-A template lives in `docs/part2/dart_defines.example.json`. Copy it outside the
-repository (or keep it untracked) and fill in real values:
+A template lives in `dart_defines.example.json` at the repository root. Copy it
+outside the repository (or keep it untracked) and fill in real values:
 
 ```bash
 flutter run \

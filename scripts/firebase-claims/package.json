@@ -1,0 +1,13 @@
+{
+  "name": "stillcraft-firebase-claims",
+  "private": true,
+  "type": "module",
+  "description": "Set the Supabase-required role=authenticated claim on Firebase users.",
+  "scripts": {
+    "dry-run": "node set-role-claim.mjs",
+    "apply": "node set-role-claim.mjs --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.4.0"
+  }
+}
