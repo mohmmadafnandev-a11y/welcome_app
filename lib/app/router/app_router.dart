@@ -23,6 +23,8 @@ import '../../features/gallery/presentation/gallery_screen.dart';
 import '../../features/generation/presentation/edit_result_screen.dart';
 import '../../features/generation/presentation/generated_image_screen.dart';
 import '../../features/generation/presentation/image_editor_screen.dart';
+import '../../features/generation/domain/style_selection.dart';
+import '../../features/generation/presentation/style_picker_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/legal/legal_content.dart';
 import '../../features/legal/legal_document_screen.dart';
@@ -187,6 +189,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.billingHistory,
         pageBuilder: (context, state) =>
             scSlidePage(state, const CreditHistoryScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.stylePicker,
+        pageBuilder: (context, state) => scSlidePage(
+          state,
+          StylePickerScreen(
+            initial: state.extra is StyleSelection
+                ? state.extra as StyleSelection
+                : null,
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.projectsNew,

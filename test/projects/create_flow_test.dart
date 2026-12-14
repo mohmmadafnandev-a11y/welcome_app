@@ -7,6 +7,7 @@ import 'package:stillcraft/core/widgets/buttons/sc_primary_button.dart';
 import 'package:stillcraft/features/projects/data/project_failures.dart';
 import 'package:stillcraft/features/projects/domain/project_preferences.dart';
 import 'package:stillcraft/features/projects/domain/reference_file.dart';
+import 'package:stillcraft/features/projects/presentation/widgets/project_form_widgets.dart';
 
 import '../support/fakes.dart';
 
@@ -115,7 +116,16 @@ void main() {
     expect(projects.uploadCalls, 0);
     expect(find.text('1 / 20'), findsOneWidget);
 
-    await tester.tap(find.text('Gaming'));
+    await tester.tap(find.byType(StyleSummaryField));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Gaming');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: find.byType(ListView), matching: find.text('Gaming')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Use this style'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('3X'));
     await tester.pumpAndSettle();
 

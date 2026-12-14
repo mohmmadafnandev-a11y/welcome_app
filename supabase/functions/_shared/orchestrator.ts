@@ -3,7 +3,9 @@ import {
   ASPECT_RATIOS,
   type AspectRatio,
   type ImageCapabilities,
-  type Style,
+  type StyleMode,
+  STYLE_NAMES,
+  styleCatalogText,
   styleInstruction,
 } from "./capabilities.ts";
 import {
@@ -18,7 +20,8 @@ export interface OrchestrationProject {
   description: string;
   keywords: string[];
   thumbnailDescription: string;
-  style: Style;
+  style: StyleMode;
+  styleDetail?: string;
   aspectRatio: AspectRatio;
 }
 
@@ -50,11 +53,23 @@ Rules:
 - The provider produces exactly one image per request. Return exactly the requested number of distinct variations.
 - Each variation must be a complete standalone prompt of 40-1200 characters, and each must differ in a meaningful visual decision (angle, moment, framing or emphasis), not just adjectives.
 - Aspect ratio is fixed by the app. Compose for it; do not request a different ratio.
+- Set plan.style to exactly one of the 24 supported style ids. Echo the app's selection when one is fixed; when it is ai_recommended, choose the single best id for this video and justify it through the visual plan.
 - Avoid readable text, logos or watermarks unless text_overlay.enabled is true.
 - Return only the structured JSON object requested by the schema.`;
 
-function userText(input: OrchestrationInput): string {
+export function userText(input: OrchestrationInput): string {
   const p = input.project;
+  const detail = (p.styleDetail ?? "").trim();
+  const styleLine = p.style === "ai_recommended"
+    ? "Selected style: AI recommended. Choose exactly one id from the 24-style library below that best serves this video, and set plan.style to it."
+    : p.style === "custom"
+    ? `Selected style: Custom. The creator's direction is: ${detail || "(not specified)"}. Follow it exactly; use the closest library style only as a secondary reference.`
+    : `Selected style: ${p.style} — ${STYLE_NAMES[p.style]}: ${
+      styleInstruction(p.style)
+    } Set plan.style to "${p.style}".`;
+  const catalog = p.style === "ai_recommended"
+    ? `24-style library (id — name: definition):\n${styleCatalogText()}`
+    : "";
   const lines = [
     `Video title: ${p.title.trim() || "(not provided)"}`,
     p.description.trim() ? `Video description: ${p.description.trim()}` : "",
@@ -62,7 +77,8 @@ function userText(input: OrchestrationInput): string {
     p.thumbnailDescription.trim()
       ? `Creator's thumbnail idea: ${p.thumbnailDescription.trim()}`
       : "Creator's thumbnail idea: not specified; propose the strongest composition for this video.",
-    `Selected style: ${p.style} — ${styleInstruction(p.style)}`,
+    styleLine,
+    catalog,
     `Aspect ratio: ${p.aspectRatio}`,
     `Requested variations: ${input.requestedCount}`,
     `Image provider: ${input.capabilities.model}`,

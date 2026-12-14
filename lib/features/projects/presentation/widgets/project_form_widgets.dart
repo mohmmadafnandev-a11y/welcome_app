@@ -196,32 +196,120 @@ class ScChoicePill extends StatelessWidget {
   }
 }
 
-class StylePicker extends StatelessWidget {
-  const StylePicker({
+/// Compact summary of the current style, opening the full picker on tap.
+class StyleSummaryField extends StatelessWidget {
+  const StyleSummaryField({
     super.key,
-    required this.selected,
-    required this.onChanged,
+    required this.style,
+    required this.customText,
+    required this.onTap,
     this.enabled = true,
   });
 
-  final ProjectStyle selected;
-  final ValueChanged<ProjectStyle> onChanged;
+  final ProjectStyle style;
+  final String customText;
+  final VoidCallback onTap;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final style in ProjectStyle.values)
-          ScChoicePill(
-            label: style.label,
-            selected: style == selected,
-            enabled: enabled,
-            onTap: () => onChanged(style),
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+    final definition = style.definition;
+    final custom = customText.trim();
+    final description = switch (style) {
+      ProjectStyle.custom =>
+        custom.isEmpty ? 'Describe your own visual direction.' : custom,
+      ProjectStyle.aiRecommended =>
+        'The planner picks the most suitable of the 24 styles.',
+      _ => definition?.description ?? '',
+    };
+    final name = style == ProjectStyle.custom && custom.isNotEmpty
+        ? 'Custom'
+        : style.label;
+
+    return Semantics(
+      button: true,
+      label: 'Visual style: $name. Change style',
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        borderRadius: AppRadii.allMd,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: colors.surfaceLow,
+            borderRadius: AppRadii.allMd,
+            border: Border.all(
+              color: colors.outlineVariant.withValues(alpha: 0.6),
+            ),
           ),
-      ],
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (definition?.previewAsset != null)
+                ClipRRect(
+                  borderRadius: AppRadii.allSm,
+                  child: SizedBox(
+                    width: 72,
+                    height: 41,
+                    child: Image.asset(
+                      definition!.previewAsset!,
+                      fit: BoxFit.cover,
+                      cacheWidth: 216,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                )
+              else
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.surfaceHigh,
+                    borderRadius: AppRadii.allSm,
+                  ),
+                  child: Icon(
+                    style == ProjectStyle.custom
+                        ? Icons.edit_outlined
+                        : style == ProjectStyle.aiRecommended
+                        ? Icons.auto_awesome_outlined
+                        : definition?.icon ?? Icons.category_outlined,
+                    size: 20,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 3),
+                    Text(
+                      description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.chevron_right,
+                size: 20,
+                color: enabled
+                    ? colors.onSurfaceVariant
+                    : colors.outlineVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

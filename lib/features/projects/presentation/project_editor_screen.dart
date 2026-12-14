@@ -14,6 +14,7 @@ import '../../../core/widgets/selection/sc_segmented_control.dart';
 import '../../../core/widgets/states/sc_empty_state.dart';
 import '../../../core/widgets/states/sc_error_state.dart';
 import '../../../core/widgets/states/sc_loading_skeleton.dart';
+import '../../generation/domain/style_selection.dart';
 import '../application/pending_reference.dart';
 import '../application/project_providers.dart';
 import '../data/project_failures.dart';
@@ -135,6 +136,7 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
   late final TextEditingController _thumbnailDescription;
   late List<String> _keywords;
   late ProjectStyle _style;
+  late String _customStyle;
   late AspectRatioChoice _aspectRatio;
   late int _quantity;
   late List<ProjectImage> _existing;
@@ -176,6 +178,7 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
     );
     _keywords = List<String>.from(project?.keywords ?? const []);
     _style = project?.style ?? ProjectStyle.cinematic;
+    _customStyle = project?.customStyleText ?? '';
     _aspectRatio = project?.aspectRatio ?? AspectRatioChoice.landscape;
     _quantity = project?.imageQuantity ?? 1;
     _existing = List<ProjectImage>.from(
@@ -200,6 +203,7 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
       keywords: _keywords,
       thumbnailDescription: _thumbnailDescription.text,
       style: _style,
+      customStyleText: _customStyle,
       aspectRatio: _aspectRatio,
       imageQuantity: _quantity,
     );
@@ -516,6 +520,19 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
     }
   }
 
+  Future<void> _chooseStyle() async {
+    if (_busy) return;
+    final result = await context.push<StyleSelection>(
+      '/style-picker',
+      extra: StyleSelection(style: _style, customText: _customStyle),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _style = result.style;
+      _customStyle = result.customText;
+    });
+  }
+
   void _reset() {
     if (_busy || _projectCreated) return;
     setState(() {
@@ -524,6 +541,7 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
       _thumbnailDescription.clear();
       _keywords = [];
       _style = ProjectStyle.cinematic;
+      _customStyle = '';
       _aspectRatio = AspectRatioChoice.landscape;
       _quantity = 1;
       _selectedCategory = ReferenceCategory.character;
@@ -726,11 +744,11 @@ class _ProjectEditorBodyState extends ConsumerState<_ProjectEditorBody> {
                           const SizedBox(height: AppSpacing.md),
                           _PreferenceLabel('Visual style'),
                           const SizedBox(height: 8),
-                          StylePicker(
-                            selected: _style,
+                          StyleSummaryField(
+                            style: _style,
+                            customText: _customStyle,
                             enabled: !_busy,
-                            onChanged: (style) =>
-                                setState(() => _style = style),
+                            onTap: _chooseStyle,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           if (_contentError != null) ...[

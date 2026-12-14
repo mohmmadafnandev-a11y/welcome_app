@@ -66,10 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('New project'), findsOneWidget);
-    expect(
-      find.textContaining('used when you generate'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('used when you generate'), findsOneWidget);
   });
 
   testWidgets('home surfaces repository failure instead of fake projects', (

@@ -10,6 +10,7 @@ import {
   maskUnavailableMessage as maskMessage,
   parseAspectRatio,
   parseStyle,
+  parseStyleDetail,
   requireImageSize,
   validateImageCount,
   validateProviderSelection,
@@ -268,7 +269,9 @@ export async function startGeneration(args: {
     Number(project.image_quantity ?? 1),
   );
   const ratio = parseAspectRatio(project.aspect_ratio);
-  const style = parseStyle(project.style);
+  const styleValue = asString(project.style);
+  const style = parseStyle(styleValue);
+  const styleDetail = parseStyleDetail(styleValue);
   validateProviderSelection(config.imageModel, ratio);
 
   const costs = await creditCosts();
@@ -292,6 +295,7 @@ export async function startGeneration(args: {
       request: {
         aspect_ratio: ratio,
         style,
+        style_detail: styleDetail || undefined,
         reference_count: 0,
       },
     })
@@ -529,6 +533,7 @@ async function runGenerationJob(jobId: string): Promise<void> {
   const request = requestOf(job);
   const ratio = parseAspectRatio(request.aspect_ratio ?? job.aspect_ratio);
   const style = parseStyle(request.style ?? "ai_recommended");
+  const styleDetail = asString(request.style_detail);
   const requestedCount = validateImageCount(job.requested_count ?? 1);
 
   try {
@@ -550,6 +555,7 @@ async function runGenerationJob(jobId: string): Promise<void> {
             keywords: asStringArray(project.keywords),
             thumbnailDescription: asString(project.thumbnail_description),
             style,
+            styleDetail,
             aspectRatio: ratio,
           },
           requestedCount,
@@ -613,7 +619,8 @@ async function runGenerationJob(jobId: string): Promise<void> {
           request: {
             ...request,
             aspect_ratio: ratio,
-            style,
+            style: style === "ai_recommended" ? plan.style : style,
+            style_detail: styleDetail || undefined,
             reference_count: references.length,
             plan,
           },
@@ -763,7 +770,8 @@ async function processGenerationOutput(
   const request = requestOf(job);
   const plan = request.plan as ThumbnailPlan | undefined;
   const ratio = parseAspectRatio(request.aspect_ratio ?? "16:9");
-  const style = parseStyle(request.style ?? "ai_recommended");
+  const requestedStyle = parseStyle(request.style ?? "ai_recommended");
+  const styleDetail = asString(request.style_detail);
   const size = requireImageSize(imageCapabilities(config.imageModel), ratio);
 
   try {
@@ -780,7 +788,10 @@ async function processGenerationOutput(
       return;
     }
 
-    const prompt = buildFinalPrompt(plan, index, style, ratio);
+    const style = requestedStyle === "ai_recommended"
+      ? plan.style
+      : requestedStyle;
+    const prompt = buildFinalPrompt(plan, index, style, ratio, styleDetail);
     const seed = hashSeed(outputId);
     const providerImage = await requestImage(
       {
@@ -816,7 +827,9 @@ async function processGenerationOutput(
       .from(config.bucket)
       .upload(
         storagePath,
-        new Blob([downloaded.bytes], { type: downloaded.mimeType }),
+        new Blob([new Uint8Array(downloaded.bytes)], {
+          type: downloaded.mimeType,
+        }),
         { contentType: downloaded.mimeType, upsert: true },
       );
     if (uploadError) {
@@ -1206,7 +1219,9 @@ async function processEditOutput(job: Row, output: Row): Promise<void> {
       .from(config.bucket)
       .upload(
         storagePath,
-        new Blob([downloaded.bytes], { type: downloaded.mimeType }),
+        new Blob([new Uint8Array(downloaded.bytes)], {
+          type: downloaded.mimeType,
+        }),
         { contentType: downloaded.mimeType, upsert: true },
       );
     if (uploadError) {

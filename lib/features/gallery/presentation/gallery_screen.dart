@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/motion/sc_pressable.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/relative_time.dart';
 import '../../../core/widgets/buttons/sc_primary_button.dart';
 import '../../../core/widgets/layout/sc_sliver_page.dart';
@@ -17,6 +18,7 @@ import '../../projects/domain/project_image.dart';
 import '../../projects/domain/project_preferences.dart';
 import '../../projects/presentation/widgets/image_details_sheet.dart';
 import '../../projects/presentation/widgets/project_grid.dart';
+import 'widgets/sample_showcase.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
   const GalleryScreen({super.key});
@@ -110,6 +112,13 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                             ),
                           ),
                   ),
+                  if (_kind == ProjectImageKind.generated)
+                    const SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.only(top: AppSpacing.xl),
+                        child: SampleThumbnailShowcase(),
+                      ),
+                    ),
                 ];
               }
               return [_imageGrid(context, items)];

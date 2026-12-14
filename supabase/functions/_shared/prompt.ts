@@ -1,8 +1,10 @@
 import { validationError } from "./errors.ts";
-import type { AspectRatio, Style } from "./capabilities.ts";
-import { styleInstruction } from "./capabilities.ts";
+import type { AspectRatio, Style, StyleMode } from "./capabilities.ts";
+import { STYLE_IDS, styleInstruction } from "./capabilities.ts";
 
 export interface ThumbnailPlan {
+  /** The style the planner chose or confirmed from the 24-style library. */
+  style: Style;
   subject: {
     description: string;
     key_features: string[];
@@ -88,6 +90,7 @@ export const THUMBNAIL_PLAN_SCHEMA = object({
     }),
   },
   negative_prompt: { type: "string" },
+  style: { type: "string", enum: STYLE_IDS },
 });
 
 type RecordValue = Record<string, unknown>;
@@ -292,15 +295,27 @@ export function validateThumbnailPlan(
     reference_usage: referenceUsage,
     variations,
     negative_prompt: optionalText(root.negative_prompt, "negative prompt", 400),
+    style: styleChoice(root.style),
   };
+}
+
+function styleChoice(value: unknown): Style {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!(STYLE_IDS as readonly string[]).includes(text)) {
+    throw validationError(
+      "The orchestration result chose an unsupported thumbnail style.",
+    );
+  }
+  return text as Style;
 }
 
 /** Turns the validated plan and one variation into a specific image prompt. */
 export function buildFinalPrompt(
   plan: ThumbnailPlan,
   variationIndex: number,
-  style: Style,
+  style: StyleMode,
   aspectRatio: AspectRatio,
+  styleDetail = "",
 ): string {
   const variation = plan.variations[variationIndex - 1];
   if (!variation) throw validationError("Variation is out of range.");
@@ -314,7 +329,7 @@ export function buildFinalPrompt(
     `Composition: ${plan.composition.framing}; subject ${plan.composition.subject_position}; hierarchy ${plan.composition.visual_hierarchy}; negative space ${plan.composition.negative_space}.`,
     `Foreground: ${plan.environment.foreground}. Background: ${plan.environment.background}.`,
     `Lighting: ${plan.lighting}. Camera: ${plan.camera}. Colour: ${plan.color}. Mood: ${plan.mood}.`,
-    styleInstruction(style),
+    styleInstruction(style, styleDetail),
     `Frame for a ${aspectRatio} YouTube thumbnail. Keep the focal subject readable at small sizes with strong separation from the background.`,
     plan.text_overlay.enabled
       ? `Include the exact text "${plan.text_overlay.text}"${plan.text_overlay.placement ? ` at ${plan.text_overlay.placement}` : ""}. Spell it exactly, with no extra words.`
@@ -336,6 +351,6 @@ export function buildFinalPrompt(
     lines.push(`Avoid: ${plan.negative_prompt}.`);
   }
 
-  const prompt = lines.filter((line) => line.trim().isNotEmpty).join("\n");
+  const prompt = lines.filter((line) => line.trim().length > 0).join("\n");
   return prompt.length > 2400 ? prompt.slice(0, 2400) : prompt;
 }

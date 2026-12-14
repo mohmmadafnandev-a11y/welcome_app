@@ -1,28 +1,84 @@
-/// Fixed preference vocabularies stored as text in Supabase.
+import '../../generation/domain/thumbnail_style.dart';
+
+/// Fixed style identities stored as text in Supabase.
 ///
-/// Values are stable storage identifiers. Labels are presentation-only and may
-/// change without a migration.
+/// The 24 visual directions come from the supplied style reference. `custom`
+/// stores its free text after a `custom:` prefix inside the same text column,
+/// so no schema change is needed. `aiRecommended` lets the planner choose.
 enum ProjectStyle {
   documentary('documentary', 'Documentary'),
   cinematic('cinematic', 'Cinematic'),
-  cartoon('cartoon', 'Cartoon'),
-  realistic('realistic', 'Realistic'),
-  minimal('minimal', 'Minimal'),
+  photorealistic('photorealistic', 'Photorealistic'),
+  render3d('render_3d', '3D Render'),
+  cartoon3d('cartoon_3d', '3D Cartoon'),
+  cartoon2d('cartoon_2d', '2D Cartoon'),
+  anime('anime', 'Anime'),
+  comicBook('comic_book', 'Comic Book'),
+  minimalist('minimalist', 'Minimalist'),
+  editorial('editorial', 'Editorial'),
+  luxury('luxury', 'Luxury'),
+  vintage('vintage', 'Vintage'),
+  retroPop('retro_pop', 'Retro Pop'),
+  neonNoir('neon_noir', 'Neon Noir'),
+  fantasy('fantasy', 'Fantasy'),
+  sciFi('sci_fi', 'Sci-Fi'),
+  darkMoody('dark_moody', 'Dark & Moody'),
+  brightPlayful('bright_playful', 'Bright & Playful'),
+  sportsAction('sports_action', 'Sports Action'),
   gaming('gaming', 'Gaming'),
-  custom('custom', 'Custom / AI recommended');
+  foodPhotography('food_photography', 'Food Photography'),
+  travelAdventure('travel_adventure', 'Travel & Adventure'),
+  infographic('infographic', 'Infographic'),
+  surreal('surreal', 'Surreal'),
+  custom('custom', 'Custom'),
+  aiRecommended('ai_recommended', 'AI Recommended');
 
   const ProjectStyle(this.storageValue, this.label);
 
   final String storageValue;
   final String label;
 
+  static const String customPrefix = 'custom:';
+
+  /// Styles that represent one of the document's 24 directions.
+  static final List<ProjectStyle> presets = values
+      .where((style) => style != custom && style != aiRecommended)
+      .toList(growable: false);
+
+  ThumbnailStyle? get definition => thumbnailStyleById(storageValue);
+
+  bool get isPreset => presets.contains(this);
+
   static ProjectStyle fromStorage(Object? value) {
-    final normalized = value?.toString().trim().toLowerCase() ?? '';
+    final raw = value?.toString().trim() ?? '';
+    final normalized = raw.startsWith(customPrefix)
+        ? custom.storageValue
+        : _legacyAliases[raw.toLowerCase()] ?? raw.toLowerCase();
     for (final style in values) {
       if (style.storageValue == normalized) return style;
     }
     return ProjectStyle.cinematic;
   }
+
+  /// Free text stored after `custom:` in the project style column.
+  static String customTextFromStorage(Object? value) {
+    final raw = value?.toString().trim() ?? '';
+    if (!raw.startsWith(customPrefix)) return '';
+    return raw.substring(customPrefix.length).trim();
+  }
+
+  String storageValueWith(String customText) {
+    if (this != ProjectStyle.custom) return storageValue;
+    final text = customText.trim();
+    return text.isEmpty ? storageValue : '$customPrefix$text';
+  }
+
+  /// Older projects used these ids before the 24-style library.
+  static const Map<String, String> _legacyAliases = {
+    'minimal': 'minimalist',
+    'realistic': 'photorealistic',
+    'cartoon': 'cartoon_2d',
+  };
 }
 
 enum AspectRatioChoice {

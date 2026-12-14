@@ -24,6 +24,7 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
 
   static const String projectsNew = '/projects/new';
+  static const String stylePicker = '/style-picker';
   static const String archive = '/archive';
 
   static String projectDetails(String projectId) => '/projects/$projectId';

@@ -262,4 +262,74 @@ void main() {
       );
     });
   });
+
+  group('style persistence', () {
+    test('every reference style round-trips through the style column', () {
+      expect(ProjectStyle.presets, hasLength(24));
+      for (final style in ProjectStyle.presets) {
+        expect(style.definition, isNotNull);
+        expect(ProjectStyle.fromStorage(style.storageValue), style);
+      }
+      expect(
+        ProjectStyle.fromStorage(ProjectStyle.aiRecommended.storageValue),
+        ProjectStyle.aiRecommended,
+      );
+    });
+
+    test('custom directions round-trip inside the same column', () {
+      const input = ProjectInput(
+        videoTitle: 'Custom look',
+        videoDescription: '',
+        keywords: [],
+        thumbnailDescription: '',
+        style: ProjectStyle.custom,
+        customStyleText: '  soft pastel paper-cut  ',
+        aspectRatio: AspectRatioChoice.landscape,
+        imageQuantity: 1,
+      );
+
+      expect(input.toMap()['style'], 'custom:soft pastel paper-cut');
+
+      final project = Project.fromMap({
+        'id': 'custom-1',
+        'style': 'custom:soft pastel paper-cut',
+      });
+
+      expect(project.style, ProjectStyle.custom);
+      expect(project.customStyleText, 'soft pastel paper-cut');
+      expect(project.styleLabel, 'soft pastel paper-cut');
+      expect(project.styleStorageValue, 'custom:soft pastel paper-cut');
+    });
+
+    test('legacy ids map to the closest reference style', () {
+      expect(ProjectStyle.fromStorage('minimal'), ProjectStyle.minimalist);
+      expect(
+        ProjectStyle.fromStorage('realistic'),
+        ProjectStyle.photorealistic,
+      );
+      expect(ProjectStyle.fromStorage('cartoon'), ProjectStyle.cartoon2d);
+      expect(ProjectStyle.fromStorage(' GAMING '), ProjectStyle.gaming);
+    });
+
+    test('long custom directions are truncated in labels only', () {
+      final long = 'a' * 60;
+      final project = Project.fromMap({
+        'id': 'custom-2',
+        'style': 'custom:$long',
+      });
+
+      expect(project.styleLabel.length, 29);
+      expect(project.styleLabel, endsWith('…'));
+      expect(project.styleStorageValue, 'custom:$long');
+    });
+
+    test('a bare custom value never loses the preset fallback', () {
+      final project = Project.fromMap({'id': 'bare-custom', 'style': 'custom'});
+
+      expect(project.style, ProjectStyle.custom);
+      expect(project.customStyleText, isEmpty);
+      expect(project.styleLabel, 'Custom');
+      expect(project.styleStorageValue, 'custom');
+    });
+  });
 }

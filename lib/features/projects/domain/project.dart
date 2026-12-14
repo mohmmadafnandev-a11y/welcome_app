@@ -13,6 +13,7 @@ class Project {
     required this.keywords,
     required this.thumbnailDescription,
     required this.style,
+    this.customStyleText = '',
     required this.aspectRatio,
     required this.imageQuantity,
     required this.status,
@@ -29,6 +30,7 @@ class Project {
   final List<String> keywords;
   final String thumbnailDescription;
   final ProjectStyle style;
+  final String customStyleText;
   final AspectRatioChoice aspectRatio;
   final int imageQuantity;
   final String status;
@@ -61,7 +63,17 @@ class Project {
   }
 
   String get quantityLabel => '${imageQuantity}X';
-  String get styleLabel => style.label;
+  String get styleLabel {
+    final custom = customStyleText.trim();
+    if (style == ProjectStyle.custom && custom.isNotEmpty) {
+      return custom.length <= 28 ? custom : '${custom.substring(0, 28)}…';
+    }
+    return style.label;
+  }
+
+  /// The exact value written to `projects.style`.
+  String get styleStorageValue => style.storageValueWith(customStyleText);
+
   String get aspectRatioLabel => aspectRatio.label;
 
   factory Project.fromMap(Map<String, dynamic> map) {
@@ -73,6 +85,7 @@ class Project {
       keywords: _parseKeywords(map['keywords']),
       thumbnailDescription: (map['thumbnail_description'] as String?) ?? '',
       style: ProjectStyle.fromStorage(map['style']),
+      customStyleText: ProjectStyle.customTextFromStorage(map['style']),
       aspectRatio: AspectRatioChoice.fromStorage(map['aspect_ratio']),
       imageQuantity: _parseQuantity(map['image_quantity']),
       status: (map['status'] as String?)?.trim().isNotEmpty == true
@@ -91,6 +104,7 @@ class Project {
     List<String>? keywords,
     String? thumbnailDescription,
     ProjectStyle? style,
+    String? customStyleText,
     AspectRatioChoice? aspectRatio,
     int? imageQuantity,
     String? status,
@@ -108,6 +122,7 @@ class Project {
       keywords: keywords ?? this.keywords,
       thumbnailDescription: thumbnailDescription ?? this.thumbnailDescription,
       style: style ?? this.style,
+      customStyleText: customStyleText ?? this.customStyleText,
       aspectRatio: aspectRatio ?? this.aspectRatio,
       imageQuantity: imageQuantity ?? this.imageQuantity,
       status: status ?? this.status,

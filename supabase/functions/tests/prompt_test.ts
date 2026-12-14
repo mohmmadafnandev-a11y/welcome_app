@@ -47,6 +47,7 @@ function planJson(options: {
       difference: `Variation ${index + 1} changes the pose.`,
     })),
     negative_prompt: "text, logos, watermarks, extra fingers",
+    style: "cinematic",
   };
 }
 
@@ -199,9 +200,38 @@ Deno.test("buildFinalPrompt states the no-text rule and style", () => {
 
   assertStringIncludes(prompt, "Cinematic thumbnail variation 1");
   assertStringIncludes(prompt, "16:9");
-  assertStringIncludes(prompt, "Cinematic thumbnail:");
+  assertStringIncludes(prompt, "Cinematic style:");
   assertStringIncludes(prompt, "No text, captions, letters, logos or watermarks.");
   assertEquals(prompt.includes("Identity and appearance guidance"), false);
+});
+
+Deno.test("buildFinalPrompt includes the full style instruction, not just a name", () => {
+  const plan: ThumbnailPlan = validateThumbnailPlan(planJson({ variations: 1 }), {
+    variationCount: 1,
+    referenceCount: 0,
+  });
+  const prompt = buildFinalPrompt(plan, 1, "gaming", "16:9");
+
+  assertStringIncludes(prompt, "Gaming style:");
+  assertStringIncludes(prompt, "high-impact game-inspired composition");
+  assertEquals(prompt.includes("Selected style: gaming"), false);
+});
+
+Deno.test("buildFinalPrompt carries the creator's custom direction", () => {
+  const plan: ThumbnailPlan = validateThumbnailPlan(planJson({ variations: 1 }), {
+    variationCount: 1,
+    referenceCount: 0,
+  });
+  const prompt = buildFinalPrompt(
+    plan,
+    1,
+    "custom",
+    "16:9",
+    "soft pastel paper-cut",
+  );
+
+  assertStringIncludes(prompt, "soft pastel paper-cut");
+  assertStringIncludes(prompt, "custom visual direction");
 });
 
 Deno.test("buildFinalPrompt includes identity guidance only for real references", () => {
@@ -215,7 +245,7 @@ Deno.test("buildFinalPrompt includes identity guidance only for real references"
     }),
     { variationCount: 1, referenceCount: 1 },
   );
-  const prompt = buildFinalPrompt(plan, 1, "realistic", "9:16");
+  const prompt = buildFinalPrompt(plan, 1, "photorealistic", "9:16");
   assertStringIncludes(prompt, "character reference 1: same face and hair");
   assertStringIncludes(prompt, "9:16");
 });
@@ -238,5 +268,5 @@ Deno.test("buildFinalPrompt rejects an out-of-range variation", () => {
     variationCount: 1,
     referenceCount: 0,
   });
-  expectValidation(() => buildFinalPrompt(plan, 2, "minimal", "4:3"), "out of range");
+  expectValidation(() => buildFinalPrompt(plan, 2, "minimalist", "4:3"), "out of range");
 });

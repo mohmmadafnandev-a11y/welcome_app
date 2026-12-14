@@ -11,6 +11,7 @@ class ProjectInput {
     required this.keywords,
     required this.thumbnailDescription,
     required this.style,
+    this.customStyleText = '',
     required this.aspectRatio,
     required this.imageQuantity,
   });
@@ -21,6 +22,7 @@ class ProjectInput {
       keywords = const [],
       thumbnailDescription = '',
       style = ProjectStyle.cinematic,
+      customStyleText = '',
       aspectRatio = AspectRatioChoice.landscape,
       imageQuantity = 1;
 
@@ -29,6 +31,7 @@ class ProjectInput {
   final List<String> keywords;
   final String thumbnailDescription;
   final ProjectStyle style;
+  final String customStyleText;
   final AspectRatioChoice aspectRatio;
   final int imageQuantity;
 
@@ -38,6 +41,7 @@ class ProjectInput {
     List<String>? keywords,
     String? thumbnailDescription,
     ProjectStyle? style,
+    String? customStyleText,
     AspectRatioChoice? aspectRatio,
     int? imageQuantity,
   }) {
@@ -47,6 +51,7 @@ class ProjectInput {
       keywords: keywords ?? this.keywords,
       thumbnailDescription: thumbnailDescription ?? this.thumbnailDescription,
       style: style ?? this.style,
+      customStyleText: customStyleText ?? this.customStyleText,
       aspectRatio: aspectRatio ?? this.aspectRatio,
       imageQuantity: imageQuantity ?? this.imageQuantity,
     );
@@ -58,7 +63,7 @@ class ProjectInput {
       'video_description': videoDescription.trim(),
       'keywords': normalizeKeywords(keywords),
       'thumbnail_description': thumbnailDescription.trim(),
-      'style': style.storageValue,
+      'style': style.storageValueWith(customStyleText),
       'aspect_ratio': aspectRatio.storageValue,
       'image_quantity': imageQuantity,
     };

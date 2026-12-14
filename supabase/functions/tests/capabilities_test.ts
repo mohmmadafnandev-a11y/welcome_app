@@ -6,9 +6,11 @@ import {
   maskUnavailableMessage,
   parseAspectRatio,
   parseStyle,
+  parseStyleDetail,
   requireImageSize,
   validateImageCount,
   validateProviderSelection,
+  STYLE_IDS,
   STYLES,
   styleInstruction,
 } from "../_shared/capabilities.ts";
@@ -120,9 +122,30 @@ Deno.test("image count is clamped to one through five", () => {
 });
 
 Deno.test("every style has a concrete instruction", () => {
+  assertEquals(STYLE_IDS.length, 24);
+  assertEquals(new Set(STYLE_IDS).size, 24);
   for (const style of STYLES) {
     const instruction = styleInstruction(style);
     assertEquals(typeof instruction, "string");
     assertEquals(instruction.length > 20, true);
   }
+});
+
+Deno.test("custom style details are validated and preserved", () => {
+  assertEquals(parseStyle("custom:soft pastel paper-cut"), "custom");
+  assertEquals(
+    parseStyleDetail("custom:soft pastel paper-cut"),
+    "soft pastel paper-cut",
+  );
+  assertEquals(parseStyle("minimal"), "minimalist");
+  assertEquals(parseStyle("realistic"), "photorealistic");
+  assertEquals(parseStyle("cartoon"), "cartoon_2d");
+  assertEquals(parseStyle("ai_recommended"), "ai_recommended");
+  assertEquals(parseStyleDetail("cinematic"), "");
+  expectCode(() => parseStyleDetail("custom:ab"), "validation");
+  const instruction = styleInstruction(
+    "custom",
+    "soft pastel paper-cut",
+  );
+  assertStringIncludes(instruction, "soft pastel paper-cut");
 });

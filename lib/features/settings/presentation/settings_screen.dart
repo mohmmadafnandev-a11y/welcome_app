@@ -138,6 +138,8 @@ class SettingsScreen extends ConsumerWidget {
         const SizedBox(height: 28),
         const ScSectionHeader(title: 'About'),
         const SizedBox(height: 10),
+        const _AboutBrandCard(),
+        const SizedBox(height: 10),
         _SettingsGroup(
           children: [
             const _SettingsRow(
@@ -164,6 +166,69 @@ class SettingsScreen extends ConsumerWidget {
       indent: 16,
       endIndent: 16,
       color: colors.outlineVariant.withValues(alpha: 0.4),
+    );
+  }
+}
+
+class _AboutBrandCard extends StatelessWidget {
+  const _AboutBrandCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.scColors;
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: AppRadii.allMd,
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colors.surfaceHigh,
+              borderRadius: AppRadii.allMd,
+            ),
+            child: Image.asset(
+              'assets/brand/mark_white_1024.png',
+              cacheWidth: 156,
+              fit: BoxFit.contain,
+              color: colors.onSurface,
+              colorBlendMode: BlendMode.srcIn,
+              excludeFromSemantics: true,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Image.asset(
+                  'assets/brand/wordmark_white.png',
+                  height: 22,
+                  alignment: Alignment.centerLeft,
+                  cacheWidth: 360,
+                  color: colors.onSurface,
+                  colorBlendMode: BlendMode.srcIn,
+                  semanticLabel: 'StillCraft',
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'AI thumbnail studio for creators',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
